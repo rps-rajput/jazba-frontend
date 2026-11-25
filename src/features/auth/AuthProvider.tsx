@@ -8,6 +8,12 @@ import { bootstrapProfile, fetchMe } from "../../services/authService";
 import type { AuthProfile } from "../../types/auth";
 
 import { AuthContext, type AuthStatus } from "./authContext";
+import {
+  clearPasswordRecoveryFlag,
+  hasPasswordRecoveryFlag,
+  isRecoveryRedirectUrl,
+  markPasswordRecovery,
+} from "./recovery";
 
 function toErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiClientError) return error.message;
@@ -44,10 +50,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ? null
       : "Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.",
   );
+  const [passwordRecovery, setPasswordRecovery] = useState(
+    () => hasPasswordRecoveryFlag() || isRecoveryRedirectUrl(),
+  );
   const preferBootstrapRef = useRef(false);
   const profileRequestId = useRef(0);
 
   const isConfigured = isSupabaseConfigured();
+
+  const beginPasswordRecovery = useCallback(() => {
+    markPasswordRecovery();
+    setPasswordRecovery(true);
+  }, []);
+
+  const clearPasswordRecovery = useCallback(() => {
+    clearPasswordRecoveryFlag();
+    setPasswordRecovery(false);
+  }, []);
 
   const syncProfile = useCallback(async (nextSession: Session | null, preferBootstrap: boolean) => {
     const requestId = ++profileRequestId.current;
@@ -96,6 +115,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let cancelled = false;
 
+    if (isRecoveryRedirectUrl()) {
+      beginPasswordRecovery();
+    }
+
     client.auth
       .getSession()
       .then(({ data }) => {
@@ -113,8 +136,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } = client.auth.onAuthStateChange((event, nextSession) => {
       if (cancelled) return;
 
+      if (event === "PASSWORD_RECOVERY") {
+        beginPasswordRecovery();
+        void syncProfile(nextSession, false);
+        return;
+      }
+
       if (event === "SIGNED_OUT") {
         preferBootstrapRef.current = false;
+        clearPasswordRecovery();
         void syncProfile(null, false);
         return;
       }
@@ -129,34 +159,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       subscription.unsubscribe();
     };
-  }, [isConfigured, syncProfile]);
+  }, [beginPasswordRecovery, clearPasswordRecovery, isConfigured, syncProfile]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const client = getSupabaseClient();
     if (!client) throw new Error("Supabase is not configured.");
     preferBootstrapRef.current = true;
+    clearPasswordRecovery();
     const { error: authError } = await client.auth.signInWithPassword({ email, password });
     if (authError) throw authError;
-  }, []);
+  }, [clearPasswordRecovery]);
 
   const signUp = useCallback(async (email: string, password: string) => {
     const client = getSupabaseClient();
     if (!client) throw new Error("Supabase is not configured.");
     preferBootstrapRef.current = true;
+    clearPasswordRecovery();
     const { error: authError } = await client.auth.signUp({ email, password });
     if (authError) throw authError;
-  }, []);
+  }, [clearPasswordRecovery]);
 
   const resetPassword = useCallback(async (email: string) => {
     const client = getSupabaseClient();
     if (!client) throw new Error("Supabase is not configured.");
-    const redirectTo = `${window.location.origin}/login`;
+    const redirectTo = `${window.location.origin}/reset-password`;
     const { error: authError } = await client.auth.resetPasswordForEmail(email, { redirectTo });
     if (authError) throw authError;
   }, []);
 
+  const updatePassword = useCallback(
+    async (password: string) => {
+      const client = getSupabaseClient();
+      if (!client) throw new Error("Supabase is not configured.");
+      const { error: authError } = await client.auth.updateUser({ password });
+      if (authError) throw authError;
+      clearPasswordRecovery();
+      preferBootstrapRef.current = false;
+      const { data } = await client.auth.getSession();
+      if (!data.session?.access_token) {
+        throw new Error("Session expired after password update. Sign in with your new password.");
+      }
+      const nextProfile = await loadProfile(data.session.access_token, false);
+      setSession(data.session);
+      setProfile(nextProfile);
+      setError(null);
+      setStatus("ready");
+      return { onboardingRequired: nextProfile.onboarding_required };
+    },
+    [clearPasswordRecovery],
+  );
+
   const signOut = useCallback(async () => {
     const client = getSupabaseClient();
+    clearPasswordRecovery();
     if (!client) {
       setSession(null);
       setProfile(null);
@@ -165,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { error: authError } = await client.auth.signOut();
     if (authError) throw authError;
-  }, []);
+  }, [clearPasswordRecovery]);
 
   const refreshProfile = useCallback(async () => {
     if (!session?.access_token) {
@@ -195,10 +250,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       accessToken: session?.access_token ?? null,
       onboardingRequired: profile?.onboarding_required ?? true,
+      passwordRecovery,
       isConfigured,
       signIn,
       signUp,
       resetPassword,
+      updatePassword,
+      clearPasswordRecovery,
       signOut,
       refreshProfile,
     }),
@@ -207,10 +265,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       profile,
       error,
+      passwordRecovery,
       isConfigured,
       signIn,
       signUp,
       resetPassword,
+      updatePassword,
+      clearPasswordRecovery,
       signOut,
       refreshProfile,
     ],

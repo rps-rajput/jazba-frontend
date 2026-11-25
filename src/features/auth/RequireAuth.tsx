@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./useAuth";
 
 export function RequireAuth() {
-  const { status, onboardingRequired, error } = useAuth();
+  const { status, onboardingRequired, error, passwordRecovery } = useAuth();
   const location = useLocation();
 
   if (status === "loading") {
@@ -12,6 +12,10 @@ export function RequireAuth() {
         <p>Checking your session…</p>
       </div>
     );
+  }
+
+  if (passwordRecovery) {
+    return <Navigate to="/reset-password" replace />;
   }
 
   if (status === "unauthenticated") {

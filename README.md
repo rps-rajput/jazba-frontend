@@ -16,8 +16,9 @@ This repository is independent of `JAZBA-Backend`. It calls FastAPI over HTTPS/H
 
 - AuthProvider with Supabase session persistence (`onAuthStateChange`)
 - After login/signup: `POST /api/v1/auth/bootstrap`; session restore uses `GET /api/v1/auth/me`
-- Pages: `/login`, `/signup`, `/forgot-password`, `/logout`
-- Guards: signed-out → `/login`; signed-in without owned gym → `/onboarding`; with gym → `/`
+- Pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/logout`
+- Password recovery: reset email redirects to `/reset-password`; `PASSWORD_RECOVERY` forces the set-password form before the dashboard
+- Guards: signed-out → `/login`; recovery → `/reset-password`; signed-in without owned gym → `/onboarding`; with gym → `/`
 - Gym onboarding form → `POST /api/v1/gyms/` then dashboard
 - Dashboard shell with gym name / role; foundation health at `/system`
 - Access token auto-attached on API requests
@@ -40,6 +41,11 @@ VITE_SUPABASE_ANON_KEY=your-anon-public-key
 
 Trim spaces around values. Never add the service-role key or database credentials.
 
+In Supabase Dashboard → **Authentication → URL Configuration**, allow:
+
+- Site URL: `http://127.0.0.1:5173`
+- Redirect URLs: `http://127.0.0.1:5173/**` (or at least `/reset-password` and `/login`)
+
 ## Run
 
 ```bash
@@ -57,6 +63,9 @@ With the backend running on port 8000: sign up → bootstrap → onboarding → 
 - [ ] Logout clears the session; login restores via `GET /api/v1/auth/me` (or bootstrap fallback)
 - [ ] `/system` shows API health; never put the service-role key in frontend env
 - [ ] Cross-gym access against another gym id returns `403 TENANT_ACCESS_DENIED` from the API
+- [ ] Forgot password email opens `/reset-password` and requires a new password before the dashboard
+
+**Automation:** do not drive `/signup` or `/forgot-password` in automated tests (those can send Supabase Auth email). Backend suites use local JWTs or Admin-created users only.
 
 ## Scripts
 

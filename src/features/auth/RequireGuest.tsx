@@ -3,7 +3,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "./useAuth";
 
 export function RequireGuest() {
-  const { status, onboardingRequired } = useAuth();
+  const { status, onboardingRequired, passwordRecovery } = useAuth();
 
   if (status === "loading") {
     return (
@@ -11,6 +11,10 @@ export function RequireGuest() {
         <p>Checking your session…</p>
       </div>
     );
+  }
+
+  if (passwordRecovery) {
+    return <Navigate to="/reset-password" replace />;
   }
 
   if (status === "ready") {

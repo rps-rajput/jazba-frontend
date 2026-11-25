@@ -5,6 +5,7 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { LogoutPage } from "../features/auth/LogoutPage";
 import { RequireAuth } from "../features/auth/RequireAuth";
 import { RequireGuest } from "../features/auth/RequireGuest";
+import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { SignupPage } from "../features/auth/SignupPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { FoundationStatusPage } from "../features/dashboard/FoundationStatusPage";
@@ -25,6 +26,7 @@ export function AppRouter() {
         </Route>
 
         <Route element={<AuthShell />}>
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/logout" element={<LogoutPage />} />
         </Route>
 
