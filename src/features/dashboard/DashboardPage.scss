@@ -1,0 +1,41 @@
+.dashboard {
+  padding: var(--jazba-space-4);
+  border-radius: var(--jazba-radius);
+  background: rgba(22, 40, 32, 0.92);
+  border: 1px solid rgba(62, 207, 142, 0.18);
+}
+
+.dashboard h2 {
+  margin: 0 0 var(--jazba-space-2);
+}
+
+.dashboard__intro {
+  margin: 0 0 var(--jazba-space-4);
+  color: var(--jazba-color-muted);
+  line-height: 1.5;
+}
+
+.dashboard__grid {
+  display: grid;
+  gap: var(--jazba-space-3);
+  margin: 0;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.dashboard__grid dt {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--jazba-color-muted);
+}
+
+.dashboard__grid dd {
+  margin: var(--jazba-space-1) 0 0;
+  font-size: 1.05rem;
+}
+
+.dashboard__note {
+  margin: var(--jazba-space-4) 0 0;
+  color: var(--jazba-color-muted);
+  line-height: 1.5;
+}

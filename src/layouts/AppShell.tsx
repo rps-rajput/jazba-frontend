@@ -1,11 +1,11 @@
-import { Link, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 
 import { useAuth } from "../features/auth/useAuth";
 
 import "./AppShell.scss";
 
 export function AppShell() {
-  const { profile, status } = useAuth();
+  const { profile, status, onboardingRequired } = useAuth();
   const gymName = profile?.current_gym?.name;
   const role = profile?.current_gym?.role;
 
@@ -34,6 +34,21 @@ export function AppShell() {
           <p className="app-shell__phase">Phase 1 identity</p>
         </div>
       </header>
+
+      {!onboardingRequired && (
+        <nav className="app-shell__nav" aria-label="Primary">
+          <NavLink to="/" end className={({ isActive }) => (isActive ? "is-active" : undefined)}>
+            Dashboard
+          </NavLink>
+          <NavLink
+            to="/system"
+            className={({ isActive }) => (isActive ? "is-active" : undefined)}
+          >
+            System
+          </NavLink>
+        </nav>
+      )}
+
       <main className="app-shell__main">
         <Outlet />
       </main>

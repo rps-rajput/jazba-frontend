@@ -14,16 +14,13 @@ This repository is independent of `JAZBA-Backend`. It calls FastAPI over HTTPS/H
 
 ## Current scope (Phase 1 identity)
 
-- App shell and routing foundation
-- Design tokens / global SCSS
-- API client + health check against the backend
 - AuthProvider with Supabase session persistence (`onAuthStateChange`)
-- After login/signup: `POST /api/v1/auth/bootstrap`; session restore uses `GET /api/v1/auth/me` (falls back to bootstrap)
+- After login/signup: `POST /api/v1/auth/bootstrap`; session restore uses `GET /api/v1/auth/me`
 - Pages: `/login`, `/signup`, `/forgot-password`, `/logout`
 - Guards: signed-out → `/login`; signed-in without owned gym → `/onboarding`; with gym → `/`
+- Gym onboarding form → `POST /api/v1/gyms/` then dashboard
+- Dashboard shell with gym name / role; foundation health at `/system`
 - Access token auto-attached on API requests
-
-Gym onboarding form and dashboard shell follow in the next milestone.
 
 ## Setup
 
@@ -51,7 +48,7 @@ npm run dev
 
 Open http://127.0.0.1:5173
 
-With the backend running on port 8000, sign up / sign in, then you should land on onboarding (until a gym is created) or the foundation status page.
+With the backend running on port 8000: sign up → bootstrap → onboarding → create gym → dashboard.
 
 ## Scripts
 

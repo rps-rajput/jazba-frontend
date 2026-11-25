@@ -42,10 +42,10 @@ export function FoundationStatusPage() {
 
   return (
     <section className="foundation-status">
-      <h2>Foundation status</h2>
+      <h2>System status</h2>
       <p>
-        This screen verifies the frontend shell, API client, and public Supabase configuration
-        placeholders. Business features are intentionally not implemented yet.
+        Foundation health for the API client and public Supabase configuration. Day-to-day gym work
+        stays on the dashboard.
       </p>
 
       <dl className="foundation-status__grid">

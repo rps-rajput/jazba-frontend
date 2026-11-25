@@ -168,7 +168,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    await syncProfile(session, false);
+    if (!session?.access_token) {
+      await syncProfile(null, false);
+      return;
+    }
+
+    const requestId = ++profileRequestId.current;
+    try {
+      const nextProfile = await loadProfile(session.access_token, false);
+      if (requestId !== profileRequestId.current) return;
+      setProfile(nextProfile);
+      setError(null);
+      setStatus("ready");
+    } catch (err) {
+      if (requestId !== profileRequestId.current) return;
+      setError(toErrorMessage(err, "Unable to refresh your profile."));
+      setStatus("error");
+    }
   }, [session, syncProfile]);
 
   const value = useMemo(

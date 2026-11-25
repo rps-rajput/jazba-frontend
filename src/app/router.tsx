@@ -3,11 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { LogoutPage } from "../features/auth/LogoutPage";
-import { OnboardingPlaceholderPage } from "../features/auth/OnboardingPlaceholderPage";
 import { RequireAuth } from "../features/auth/RequireAuth";
 import { RequireGuest } from "../features/auth/RequireGuest";
 import { SignupPage } from "../features/auth/SignupPage";
+import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { FoundationStatusPage } from "../features/dashboard/FoundationStatusPage";
+import { OnboardingPage } from "../features/onboarding/OnboardingPage";
 import { AppShell } from "../layouts/AppShell";
 import { AuthShell } from "../layouts/AuthShell";
 
@@ -29,8 +30,9 @@ export function AppRouter() {
 
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
-            <Route index element={<FoundationStatusPage />} />
-            <Route path="/onboarding" element={<OnboardingPlaceholderPage />} />
+            <Route index element={<DashboardPage />} />
+            <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route path="/system" element={<FoundationStatusPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Route>
