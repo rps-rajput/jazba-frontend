@@ -12,16 +12,25 @@ This repository is independent of `JAZBA-Backend`. It calls FastAPI over HTTPS/H
 - Typed API client
 - Supabase JS client (public anon key only)
 
-## Current scope (Phase 1 identity)
+## Current scope
 
+### Phase 1 — identity (complete)
 - AuthProvider with Supabase session persistence (`onAuthStateChange`)
 - After login/signup: `POST /api/v1/auth/bootstrap`; session restore uses `GET /api/v1/auth/me`
 - Pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/logout`
-- Password recovery: reset email redirects to `/reset-password`; `PASSWORD_RECOVERY` forces the set-password form before the dashboard
-- Guards: signed-out → `/login`; recovery → `/reset-password`; signed-in without owned gym → `/onboarding`; with gym → `/`
-- Gym onboarding form → `POST /api/v1/gyms/` then dashboard
-- Dashboard shell with gym name / role; foundation health at `/system`
-- Access token auto-attached on API requests
+- Guards: signed-out → `/login`; recovery → `/reset-password`; no owned gym → `/onboarding`; with gym → `/`
+- Gym onboarding → dashboard shell; foundation health at `/system`
+
+### Phase 2a — members / plans / memberships (complete on `phase-2`)
+- `/plans` — list / create / edit membership plans (owner write)
+- `/members` — search, filters (incl. without active membership), register (name + phone)
+- `/members/:id` — profile, current membership, history; activate/deactivate
+- `/members/:id/enroll` — enroll/renew with overlap confirmation panel
+- Dashboard — non-financial member metrics with deep-links to filtered lists
+
+**Payments UI is deferred** to a later Phase 2 slice. Phase 2a has no dues, receipts, or collections screens.
+
+Completion record: `jazba_documentation/06-DELIVERY/PHASE_2A_MEMBERS_COMPLETION.md`.
 
 ## Setup
 
@@ -54,16 +63,24 @@ npm run dev
 
 Open http://127.0.0.1:5173
 
-With the backend running on port 8000: sign up → bootstrap → onboarding → create gym → dashboard → sign out → sign in (me/bootstrap restore).
+With the backend on port 8000 (Alembic head including `20261125_0003`): sign up → onboarding → create gym → plans → members → enroll → dashboard metrics.
 
-## Phase 1 verification checklist
+## Verification checklist
 
-- [ ] Signup creates a Supabase session and lands on `/onboarding` when no owned gym exists
-- [ ] Creating a gym via the form calls `POST /api/v1/gyms/` then shows the dashboard with gym name/role
-- [ ] Logout clears the session; login restores via `GET /api/v1/auth/me` (or bootstrap fallback)
+### Phase 1
+- [ ] Signup lands on `/onboarding` when no owned gym exists
+- [ ] Creating a gym shows the dashboard with gym name/role
+- [ ] Logout / login restores via `GET /api/v1/auth/me`
 - [ ] `/system` shows API health; never put the service-role key in frontend env
-- [ ] Cross-gym access against another gym id returns `403 TENANT_ACCESS_DENIED` from the API
-- [ ] Forgot password email opens `/reset-password` and requires a new password before the dashboard
+- [ ] Forgot password opens `/reset-password` before the dashboard
+
+### Phase 2a
+- [ ] Owner can create/edit plans; employee can list plans and enroll
+- [ ] Register member with name + phone only; duplicate phone shows a non-blocking warning
+- [ ] Member detail shows history; inactive members cannot enroll
+- [ ] Enroll with overlapping active membership shows confirmation list, then succeeds with confirm
+- [ ] Dashboard metrics match filtered `/members?membership_filter=…` lists
+- [ ] `npm run build` succeeds
 
 **Automation:** do not drive `/signup` or `/forgot-password` in automated tests (those can send Supabase Auth email). Backend suites use local JWTs or Admin-created users only.
 

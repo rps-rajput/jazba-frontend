@@ -1,0 +1,197 @@
+.plans {
+  padding: var(--jazba-space-4);
+  border-radius: var(--jazba-radius);
+  background: rgba(22, 40, 32, 0.92);
+  border: 1px solid rgba(62, 207, 142, 0.18);
+}
+
+.plans h2 {
+  margin: 0 0 var(--jazba-space-2);
+}
+
+.plans__intro {
+  margin: 0 0 var(--jazba-space-4);
+  color: var(--jazba-color-muted);
+  line-height: 1.5;
+}
+
+.plans__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--jazba-space-4);
+}
+
+.plans__error {
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-color-danger);
+}
+
+.plans__empty {
+  margin: 0;
+  color: var(--jazba-color-muted);
+}
+
+.plans__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.plans__table th,
+.plans__table td {
+  text-align: left;
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid rgba(167, 185, 176, 0.16);
+  vertical-align: top;
+}
+
+.plans__table th {
+  color: var(--jazba-color-muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.plans__muted {
+  color: var(--jazba-color-muted);
+}
+
+.plans__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-2);
+}
+
+.plans__link,
+.plans__button {
+  font: inherit;
+  color: var(--jazba-color-accent);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.plans__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.plans__create {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.65rem 1rem;
+  background: var(--jazba-color-accent);
+  color: #062016;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.plans__check {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--jazba-color-muted);
+  font-size: 0.9rem;
+}
+
+.plans__form {
+  display: grid;
+  gap: var(--jazba-space-4);
+}
+
+.plans__fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--jazba-space-3);
+}
+
+.plans__fieldset legend {
+  padding: 0;
+  margin-bottom: var(--jazba-space-2);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jazba-color-muted);
+}
+
+.plans__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-2);
+}
+
+.plans__preset {
+  border: 1px solid rgba(167, 185, 176, 0.28);
+  border-radius: 999px;
+  background: rgba(15, 28, 23, 0.85);
+  color: var(--jazba-color-text);
+  padding: 0.4rem 0.85rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plans__preset.is-active {
+  border-color: var(--jazba-color-accent);
+  color: var(--jazba-color-accent);
+}
+
+.plans__row {
+  display: grid;
+  gap: var(--jazba-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.plans__field {
+  display: grid;
+  gap: var(--jazba-space-1);
+}
+
+.plans__field label {
+  font-size: 0.85rem;
+  color: var(--jazba-color-muted);
+}
+
+.plans__field input,
+.plans__field select,
+.plans__field textarea {
+  width: 100%;
+  border: 1px solid rgba(167, 185, 176, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 28, 23, 0.85);
+  color: var(--jazba-color-text);
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+}
+
+.plans__field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.plans__submit {
+  justify-self: start;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.75rem 1.25rem;
+  background: var(--jazba-color-accent);
+  color: #062016;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plans__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

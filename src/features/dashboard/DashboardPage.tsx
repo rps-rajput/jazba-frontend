@@ -1,27 +1,113 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
+import { ApiClientError } from "../../services/apiClient";
+import { fetchMemberMetrics } from "../../services/metricsService";
+import type { MemberMetrics } from "../../types/metrics";
+import type { MembershipFilter } from "../../types/members";
 
 import "./DashboardPage.scss";
+
+type MetricCard = {
+  key: keyof MemberMetrics;
+  label: string;
+  filter?: MembershipFilter;
+};
+
+const METRIC_CARDS: MetricCard[] = [
+  { key: "total_registered", label: "Registered" },
+  { key: "active_members", label: "Active membership", filter: "active" },
+  {
+    key: "members_without_active_membership",
+    label: "Without active membership",
+    filter: "without_active_membership",
+  },
+  { key: "expired_memberships", label: "Expired", filter: "expired" },
+  {
+    key: "upcoming_expirations",
+    label: "Expiring in 7 days",
+    filter: "upcoming_expiration",
+  },
+  { key: "new_members_this_month", label: "New this month" },
+];
 
 export function DashboardPage() {
   const { profile } = useAuth();
   const gym = profile?.current_gym;
-  const memberships = profile?.memberships ?? [];
+  const gymId = gym?.id;
+  const [metrics, setMetrics] = useState<MemberMetrics | null>(null);
+  const [loading, setLoading] = useState(Boolean(gymId));
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!gymId) {
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal)
+      .then((response) => setMetrics(response.data))
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(
+          err instanceof ApiClientError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Unable to load member metrics.",
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [gymId]);
 
   return (
     <section className="dashboard">
       <h2>Dashboard</h2>
       <p className="dashboard__intro">
-        Welcome{profile?.user.full_name ? `, ${profile.user.full_name}` : ""}. Your gym workspace is
-        ready for Phase 1 identity.
+        Welcome{profile?.user.full_name ? `, ${profile.user.full_name}` : ""}. Member metrics for{" "}
+        {gym?.name ?? "your gym"} as of {metrics?.as_of_date ?? "—"}.
       </p>
 
-      <dl className="dashboard__grid">
-        <div>
-          <dt>Gym</dt>
-          <dd>{gym?.name ?? "—"}</dd>
+      {error && <p className="dashboard__error">{error}</p>}
+      {loading && <p className="dashboard__muted">Loading metrics…</p>}
+
+      {!loading && metrics && (
+        <div className="dashboard__metrics">
+          {METRIC_CARDS.map((card) => {
+            const value = metrics[card.key];
+            const content = (
+              <>
+                <span className="dashboard__metric-label">{card.label}</span>
+                <span className="dashboard__metric-value">{value}</span>
+              </>
+            );
+            if (card.filter) {
+              return (
+                <Link
+                  key={card.key}
+                  className="dashboard__metric"
+                  to={`/members?membership_filter=${card.filter}`}
+                >
+                  {content}
+                </Link>
+              );
+            }
+            return (
+              <div key={card.key} className="dashboard__metric dashboard__metric--static">
+                {content}
+              </div>
+            );
+          })}
         </div>
+      )}
+
+      <dl className="dashboard__grid">
         <div>
           <dt>Role</dt>
           <dd>{gym?.role ?? "—"}</dd>
@@ -34,19 +120,11 @@ export function DashboardPage() {
           <dt>Currency</dt>
           <dd>{gym?.currency_code ?? "—"}</dd>
         </div>
-        <div>
-          <dt>Memberships</dt>
-          <dd>{memberships.length}</dd>
-        </div>
-        <div>
-          <dt>Account</dt>
-          <dd>{profile?.user.email ?? "—"}</dd>
-        </div>
       </dl>
 
       <p className="dashboard__note">
-        Members, payments, and attendance arrive in later phases. Foundation health remains at{" "}
-        <Link to="/system">/system</Link>.
+        Open <Link to="/members">Members</Link> or <Link to="/plans">Plans</Link> to manage
+        enrollments. Payments remain a later Phase 2 slice.
       </p>
     </section>
   );
