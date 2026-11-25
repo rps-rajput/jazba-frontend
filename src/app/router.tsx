@@ -10,6 +10,8 @@ import { SignupPage } from "../features/auth/SignupPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { FoundationStatusPage } from "../features/dashboard/FoundationStatusPage";
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
+import { PlanFormPage } from "../features/plans/PlanFormPage";
+import { PlansPage } from "../features/plans/PlansPage";
 import { AppShell } from "../layouts/AppShell";
 import { AuthShell } from "../layouts/AuthShell";
 
@@ -34,6 +36,9 @@ export function AppRouter() {
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route path="/plans" element={<PlansPage />} />
+            <Route path="/plans/new" element={<PlanFormPage />} />
+            <Route path="/plans/:planId" element={<PlanFormPage />} />
             <Route path="/system" element={<FoundationStatusPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

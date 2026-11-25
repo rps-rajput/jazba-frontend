@@ -45,8 +45,9 @@ export function DashboardPage() {
       </dl>
 
       <p className="dashboard__note">
-        Members, payments, and attendance arrive in later phases. Foundation health remains at{" "}
-        <Link to="/system">/system</Link>.
+        Membership plans are available under <Link to="/plans">Plans</Link>. Members and payments
+        follow in later Phase 2 slices. Foundation health remains at <Link to="/system">/system</Link>
+        .
       </p>
     </section>
   );
