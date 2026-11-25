@@ -30,6 +30,11 @@ export function MembersPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const next = (searchParams.get("membership_filter") as MembershipFilter | null) ?? "";
+    setFilter(next);
+  }, [searchParams]);
+
+  useEffect(() => {
     if (!gymId) {
       setLoading(false);
       return;
@@ -85,7 +90,7 @@ export function MembersPage() {
     <section className="members">
       <h2>Members</h2>
       <p className="members__intro">
-        Register gym members with name and phone. Enrollment into plans comes next.
+        Register gym members with name and phone, then enroll them into plans from member detail.
       </p>
 
       <div className="members__toolbar">
