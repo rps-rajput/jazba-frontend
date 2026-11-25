@@ -1,0 +1,44 @@
+.foundation-status {
+  padding: var(--jazba-space-4);
+  border-radius: var(--jazba-radius);
+  background: rgba(22, 40, 32, 0.9);
+  border: 1px solid rgba(62, 207, 142, 0.2);
+}
+
+.foundation-status h2 {
+  margin-top: 0;
+}
+
+.foundation-status p {
+  color: var(--jazba-color-muted);
+  line-height: 1.5;
+}
+
+.foundation-status__grid {
+  display: grid;
+  gap: var(--jazba-space-3);
+  margin: var(--jazba-space-4) 0 0;
+}
+
+.foundation-status__grid dt {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--jazba-color-muted);
+}
+
+.foundation-status__grid dd {
+  margin: var(--jazba-space-1) 0 0;
+}
+
+.is-ok {
+  color: var(--jazba-color-accent);
+}
+
+.is-warn {
+  color: #f0c674;
+}
+
+.is-error {
+  color: var(--jazba-color-danger);
+}

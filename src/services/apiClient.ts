@@ -1,0 +1,62 @@
+import { env } from "../lib/env";
+import type { ApiErrorBody, ApiSuccess } from "../types/api";
+
+export class ApiClientError extends Error {
+  status: number;
+  code: string;
+  details: unknown[];
+
+  constructor(status: number, code: string, message: string, details: unknown[] = []) {
+    super(message);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+type RequestOptions = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  token?: string | null;
+  signal?: AbortSignal;
+};
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiSuccess<T>> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  }
+
+  const response = await fetch(`${env.apiBaseUrl}${path}`, {
+    method: options.method ?? "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
+  });
+
+  const payload = (await response.json().catch(() => null)) as ApiSuccess<T> | ApiErrorBody | null;
+
+  if (!response.ok) {
+    const errorBody = payload as ApiErrorBody | null;
+    throw new ApiClientError(
+      response.status,
+      errorBody?.error?.code ?? "HTTP_ERROR",
+      errorBody?.error?.message ?? `Request failed with status ${response.status}`,
+      errorBody?.error?.details ?? [],
+    );
+  }
+
+  if (!payload || !("data" in payload)) {
+    throw new ApiClientError(500, "INVALID_ENVELOPE", "API response did not match the expected envelope.");
+  }
+
+  return payload;
+}
