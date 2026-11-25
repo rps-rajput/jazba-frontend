@@ -1,0 +1,66 @@
+export type MembershipSummary = {
+  id: string;
+  plan_id: string | null;
+  plan_name: string;
+  duration_unit: string;
+  duration_value: number;
+  base_price: string;
+  discount_amount: string;
+  agreed_price: string;
+  start_date: string;
+  end_date: string;
+  status: string;
+  status_reason: string | null;
+  enrolled_at: string | null;
+};
+
+export type Member = {
+  id: string;
+  gym_id: string;
+  branch_id: string;
+  member_code: string;
+  full_name: string;
+  phone: string;
+  gender: string | null;
+  date_of_birth: string | null;
+  email: string | null;
+  address_line: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  notes: string | null;
+  joining_date: string;
+  is_active: boolean;
+  created_by_user_id: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  current_membership: MembershipSummary | null;
+  membership_history?: MembershipSummary[];
+};
+
+export type MemberCreatePayload = {
+  full_name: string;
+  phone: string;
+  joining_date?: string | null;
+};
+
+export type MemberListData = {
+  items: Member[];
+};
+
+export type DuplicatePhoneWarning = {
+  code: "DUPLICATE_PHONE";
+  message: string;
+  members: Array<{
+    id: string;
+    member_code: string;
+    full_name: string;
+    is_active: boolean;
+  }>;
+};
+
+export type MembershipFilter =
+  | "active"
+  | "expired"
+  | "upcoming_expiration"
+  | "without_active_membership"
+  | "inactive_member";

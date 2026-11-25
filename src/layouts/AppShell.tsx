@@ -41,6 +41,12 @@ export function AppShell() {
             Dashboard
           </NavLink>
           <NavLink
+            to="/members"
+            className={({ isActive }) => (isActive ? "is-active" : undefined)}
+          >
+            Members
+          </NavLink>
+          <NavLink
             to="/plans"
             className={({ isActive }) => (isActive ? "is-active" : undefined)}
           >
