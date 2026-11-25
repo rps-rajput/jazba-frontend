@@ -12,14 +12,18 @@ This repository is independent of `JAZBA-Backend`. It calls FastAPI over HTTPS/H
 - Typed API client
 - Supabase JS client (public anon key only)
 
-## Phase 0 scope
+## Current scope (Phase 1 identity)
 
 - App shell and routing foundation
 - Design tokens / global SCSS
 - API client + health check against the backend
-- Supabase env placeholders (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`)
+- AuthProvider with Supabase session persistence (`onAuthStateChange`)
+- After login/signup: `POST /api/v1/auth/bootstrap`; session restore uses `GET /api/v1/auth/me` (falls back to bootstrap)
+- Pages: `/login`, `/signup`, `/forgot-password`, `/logout`
+- Guards: signed-out → `/login`; signed-in without owned gym → `/onboarding`; with gym → `/`
+- Access token auto-attached on API requests
 
-No business screens yet.
+Gym onboarding form and dashboard shell follow in the next milestone.
 
 ## Setup
 
@@ -29,13 +33,15 @@ npm install
 cp .env.example .env
 ```
 
-`.env` must include at least:
+`.env` must include:
 
 ```env
 VITE_API_BASE_URL=http://localhost:8000
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
-Add Supabase URL + anon key after the jazba-dev project is created. Never add the service-role key.
+Trim spaces around values. Never add the service-role key or database credentials.
 
 ## Run
 
@@ -45,7 +51,7 @@ npm run dev
 
 Open http://127.0.0.1:5173
 
-With the backend running on port 8000, the foundation page shows API health status.
+With the backend running on port 8000, sign up / sign in, then you should land on onboarding (until a gym is created) or the foundation status page.
 
 ## Scripts
 

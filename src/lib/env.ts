@@ -1,15 +1,20 @@
 function requiredPublicEnv(name: "VITE_API_BASE_URL"): string {
   const value = import.meta.env[name];
-  if (!value) {
+  if (!value || !String(value).trim()) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
-  return value;
+  return String(value).trim();
+}
+
+function optionalPublicEnv(name: "VITE_SUPABASE_URL" | "VITE_SUPABASE_ANON_KEY"): string {
+  const value = import.meta.env[name];
+  return value ? String(value).trim() : "";
 }
 
 export const env = {
   apiBaseUrl: requiredPublicEnv("VITE_API_BASE_URL").replace(/\/$/, ""),
-  supabaseUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "",
-  supabaseAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? "",
+  supabaseUrl: optionalPublicEnv("VITE_SUPABASE_URL"),
+  supabaseAnonKey: optionalPublicEnv("VITE_SUPABASE_ANON_KEY"),
 };
 
 export function isSupabaseConfigured(): boolean {

@@ -30,6 +30,34 @@
   color: var(--jazba-color-muted);
 }
 
+.app-shell__gym {
+  margin: var(--jazba-space-1) 0 0;
+  color: var(--jazba-color-accent);
+  font-size: 0.95rem;
+}
+
+.app-shell__meta {
+  display: grid;
+  justify-items: end;
+  gap: var(--jazba-space-1);
+  text-align: right;
+}
+
+.app-shell__user {
+  margin: 0;
+  color: var(--jazba-color-muted);
+  font-size: 0.9rem;
+}
+
+.app-shell__logout {
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.app-shell__logout:hover {
+  text-decoration: underline;
+}
+
 .app-shell__main {
   max-width: 720px;
 }
