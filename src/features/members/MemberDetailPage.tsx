@@ -127,6 +127,11 @@ export function MemberDetailPage() {
           </dl>
 
           <div className="members__actions">
+            {member.is_active && (
+              <Link className="members__create" to={`/members/${member.id}/enroll`}>
+                Enroll / renew
+              </Link>
+            )}
             <button
               type="button"
               className="members__button"

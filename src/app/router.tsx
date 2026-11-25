@@ -12,6 +12,7 @@ import { FoundationStatusPage } from "../features/dashboard/FoundationStatusPage
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
 import { MemberCreatePage } from "../features/members/MemberCreatePage";
 import { MemberDetailPage } from "../features/members/MemberDetailPage";
+import { MemberEnrollPage } from "../features/members/MemberEnrollPage";
 import { MembersPage } from "../features/members/MembersPage";
 import { PlanFormPage } from "../features/plans/PlanFormPage";
 import { PlansPage } from "../features/plans/PlansPage";
@@ -42,6 +43,7 @@ export function AppRouter() {
             <Route path="/members" element={<MembersPage />} />
             <Route path="/members/new" element={<MemberCreatePage />} />
             <Route path="/members/:memberId" element={<MemberDetailPage />} />
+            <Route path="/members/:memberId/enroll" element={<MemberEnrollPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:planId" element={<PlanFormPage />} />
