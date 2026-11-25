@@ -48,7 +48,15 @@ npm run dev
 
 Open http://127.0.0.1:5173
 
-With the backend running on port 8000: sign up → bootstrap → onboarding → create gym → dashboard.
+With the backend running on port 8000: sign up → bootstrap → onboarding → create gym → dashboard → sign out → sign in (me/bootstrap restore).
+
+## Phase 1 verification checklist
+
+- [ ] Signup creates a Supabase session and lands on `/onboarding` when no owned gym exists
+- [ ] Creating a gym via the form calls `POST /api/v1/gyms/` then shows the dashboard with gym name/role
+- [ ] Logout clears the session; login restores via `GET /api/v1/auth/me` (or bootstrap fallback)
+- [ ] `/system` shows API health; never put the service-role key in frontend env
+- [ ] Cross-gym access against another gym id returns `403 TENANT_ACCESS_DENIED` from the API
 
 ## Scripts
 
