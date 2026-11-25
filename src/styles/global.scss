@@ -28,3 +28,15 @@ a {
 button {
   cursor: pointer;
 }
+
+.auth-gate {
+  min-height: 40vh;
+  display: grid;
+  place-items: center;
+  color: var(--jazba-color-muted);
+  padding: var(--jazba-space-4);
+}
+
+.auth-gate .is-error {
+  color: var(--jazba-color-danger);
+}

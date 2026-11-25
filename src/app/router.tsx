@@ -1,15 +1,42 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
+import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
+import { LoginPage } from "../features/auth/LoginPage";
+import { LogoutPage } from "../features/auth/LogoutPage";
+import { RequireAuth } from "../features/auth/RequireAuth";
+import { RequireGuest } from "../features/auth/RequireGuest";
+import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
+import { SignupPage } from "../features/auth/SignupPage";
+import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { FoundationStatusPage } from "../features/dashboard/FoundationStatusPage";
+import { OnboardingPage } from "../features/onboarding/OnboardingPage";
 import { AppShell } from "../layouts/AppShell";
+import { AuthShell } from "../layouts/AuthShell";
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<FoundationStatusPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+        <Route element={<RequireGuest />}>
+          <Route element={<AuthShell />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          </Route>
+        </Route>
+
+        <Route element={<AuthShell />}>
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/logout" element={<LogoutPage />} />
+        </Route>
+
+        <Route element={<RequireAuth />}>
+          <Route element={<AppShell />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route path="/system" element={<FoundationStatusPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>

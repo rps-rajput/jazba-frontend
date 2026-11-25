@@ -1,0 +1,91 @@
+.onboarding {
+  padding: var(--jazba-space-4);
+  border-radius: var(--jazba-radius);
+  background: rgba(22, 40, 32, 0.92);
+  border: 1px solid rgba(62, 207, 142, 0.18);
+}
+
+.onboarding h2 {
+  margin: 0 0 var(--jazba-space-2);
+}
+
+.onboarding__intro {
+  margin: 0 0 var(--jazba-space-4);
+  color: var(--jazba-color-muted);
+  line-height: 1.5;
+}
+
+.onboarding__error {
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-color-danger);
+}
+
+.onboarding__form {
+  display: grid;
+  gap: var(--jazba-space-4);
+}
+
+.onboarding__fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--jazba-space-3);
+}
+
+.onboarding__fieldset legend {
+  padding: 0;
+  margin-bottom: var(--jazba-space-2);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jazba-color-muted);
+}
+
+.onboarding__row {
+  display: grid;
+  gap: var(--jazba-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.onboarding__field {
+  display: grid;
+  gap: var(--jazba-space-1);
+}
+
+.onboarding__field label {
+  font-size: 0.85rem;
+  color: var(--jazba-color-muted);
+}
+
+.onboarding__field input,
+.onboarding__field select {
+  width: 100%;
+  border: 1px solid rgba(167, 185, 176, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 28, 23, 0.85);
+  color: var(--jazba-color-text);
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+}
+
+.onboarding__field input:focus,
+.onboarding__field select:focus {
+  outline: 2px solid rgba(62, 207, 142, 0.45);
+  border-color: var(--jazba-color-accent);
+}
+
+.onboarding__submit {
+  justify-self: start;
+  border: 0;
+  border-radius: 8px;
+  background: var(--jazba-color-accent);
+  color: #062016;
+  font-weight: 650;
+  padding: 0.75rem 1.25rem;
+}
+
+.onboarding__submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

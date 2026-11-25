@@ -12,14 +12,16 @@ This repository is independent of `JAZBA-Backend`. It calls FastAPI over HTTPS/H
 - Typed API client
 - Supabase JS client (public anon key only)
 
-## Phase 0 scope
+## Current scope (Phase 1 identity)
 
-- App shell and routing foundation
-- Design tokens / global SCSS
-- API client + health check against the backend
-- Supabase env placeholders (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`)
-
-No business screens yet.
+- AuthProvider with Supabase session persistence (`onAuthStateChange`)
+- After login/signup: `POST /api/v1/auth/bootstrap`; session restore uses `GET /api/v1/auth/me`
+- Pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/logout`
+- Password recovery: reset email redirects to `/reset-password`; `PASSWORD_RECOVERY` forces the set-password form before the dashboard
+- Guards: signed-out → `/login`; recovery → `/reset-password`; signed-in without owned gym → `/onboarding`; with gym → `/`
+- Gym onboarding form → `POST /api/v1/gyms/` then dashboard
+- Dashboard shell with gym name / role; foundation health at `/system`
+- Access token auto-attached on API requests
 
 ## Setup
 
@@ -29,13 +31,20 @@ npm install
 cp .env.example .env
 ```
 
-`.env` must include at least:
+`.env` must include:
 
 ```env
 VITE_API_BASE_URL=http://localhost:8000
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
-Add Supabase URL + anon key after the jazba-dev project is created. Never add the service-role key.
+Trim spaces around values. Never add the service-role key or database credentials.
+
+In Supabase Dashboard → **Authentication → URL Configuration**, allow:
+
+- Site URL: `http://127.0.0.1:5173`
+- Redirect URLs: `http://127.0.0.1:5173/**` (or at least `/reset-password` and `/login`)
 
 ## Run
 
@@ -45,7 +54,18 @@ npm run dev
 
 Open http://127.0.0.1:5173
 
-With the backend running on port 8000, the foundation page shows API health status.
+With the backend running on port 8000: sign up → bootstrap → onboarding → create gym → dashboard → sign out → sign in (me/bootstrap restore).
+
+## Phase 1 verification checklist
+
+- [ ] Signup creates a Supabase session and lands on `/onboarding` when no owned gym exists
+- [ ] Creating a gym via the form calls `POST /api/v1/gyms/` then shows the dashboard with gym name/role
+- [ ] Logout clears the session; login restores via `GET /api/v1/auth/me` (or bootstrap fallback)
+- [ ] `/system` shows API health; never put the service-role key in frontend env
+- [ ] Cross-gym access against another gym id returns `403 TENANT_ACCESS_DENIED` from the API
+- [ ] Forgot password email opens `/reset-password` and requires a new password before the dashboard
+
+**Automation:** do not drive `/signup` or `/forgot-password` in automated tests (those can send Supabase Auth email). Backend suites use local JWTs or Admin-created users only.
 
 ## Scripts
 

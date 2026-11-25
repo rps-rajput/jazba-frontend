@@ -15,6 +15,15 @@ export class ApiClientError extends Error {
   }
 }
 
+type AccessTokenProvider = () => string | null;
+
+let accessTokenProvider: AccessTokenProvider | null = null;
+
+/** Register a session access-token provider (used by AuthProvider). */
+export function setAccessTokenProvider(provider: AccessTokenProvider | null): void {
+  accessTokenProvider = provider;
+}
+
 type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
@@ -31,8 +40,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     headers["Content-Type"] = "application/json";
   }
 
-  if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`;
+  const token = options.token ?? accessTokenProvider?.() ?? null;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   const response = await fetch(`${env.apiBaseUrl}${path}`, {

@@ -30,6 +30,52 @@
   color: var(--jazba-color-muted);
 }
 
+.app-shell__gym {
+  margin: var(--jazba-space-1) 0 0;
+  color: var(--jazba-color-accent);
+  font-size: 0.95rem;
+}
+
+.app-shell__meta {
+  display: grid;
+  justify-items: end;
+  gap: var(--jazba-space-1);
+  text-align: right;
+}
+
+.app-shell__user {
+  margin: 0;
+  color: var(--jazba-color-muted);
+  font-size: 0.9rem;
+}
+
+.app-shell__logout {
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.app-shell__logout:hover {
+  text-decoration: underline;
+}
+
+.app-shell__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-3);
+  margin-bottom: var(--jazba-space-4);
+}
+
+.app-shell__nav a {
+  color: var(--jazba-color-muted);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.app-shell__nav a:hover,
+.app-shell__nav a.is-active {
+  color: var(--jazba-color-accent);
+}
+
 .app-shell__main {
-  max-width: 720px;
+  max-width: 840px;
 }
