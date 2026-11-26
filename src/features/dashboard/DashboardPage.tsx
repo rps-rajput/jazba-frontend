@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
 import { ApiClientError } from "../../services/apiClient";
-import { fetchMemberMetrics } from "../../services/metricsService";
-import type { MemberMetrics } from "../../types/metrics";
+import { fetchMemberMetrics, fetchPaymentMetrics } from "../../services/metricsService";
+import type { MemberMetrics, PaymentMetrics } from "../../types/metrics";
 import type { MembershipFilter } from "../../types/members";
 
 import "./DashboardPage.scss";
@@ -23,7 +23,11 @@ const METRIC_CARDS: MetricCard[] = [
     label: "Without active membership",
     filter: "without_active_membership",
   },
-  { key: "expired_memberships", label: "Expired", filter: "expired" },
+  {
+    key: "members_with_expired_membership",
+    label: "Expired membership",
+    filter: "expired",
+  },
   {
     key: "upcoming_expirations",
     label: "Expiring in 7 days",
@@ -37,6 +41,7 @@ export function DashboardPage() {
   const gym = profile?.current_gym;
   const gymId = gym?.id;
   const [metrics, setMetrics] = useState<MemberMetrics | null>(null);
+  const [paymentMetrics, setPaymentMetrics] = useState<PaymentMetrics | null>(null);
   const [loading, setLoading] = useState(Boolean(gymId));
   const [error, setError] = useState<string | null>(null);
 
@@ -48,8 +53,14 @@ export function DashboardPage() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal)
-      .then((response) => setMetrics(response.data))
+    Promise.all([
+      fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal),
+      fetchPaymentMetrics(gymId, controller.signal),
+    ])
+      .then(([memberResponse, paymentResponse]) => {
+        setMetrics(memberResponse.data);
+        setPaymentMetrics(paymentResponse.data);
+      })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
         setError(
@@ -57,7 +68,7 @@ export function DashboardPage() {
             ? err.message
             : err instanceof Error
               ? err.message
-              : "Unable to load member metrics.",
+              : "Unable to load metrics.",
         );
       })
       .finally(() => {
@@ -70,12 +81,41 @@ export function DashboardPage() {
     <section className="dashboard">
       <h2>Dashboard</h2>
       <p className="dashboard__intro">
-        Welcome{profile?.user.full_name ? `, ${profile.user.full_name}` : ""}. Member metrics for{" "}
-        {gym?.name ?? "your gym"} as of {metrics?.as_of_date ?? "—"}.
+        Welcome{profile?.user.full_name ? `, ${profile.user.full_name}` : ""}. Metrics for{" "}
+        {gym?.name ?? "your gym"} as of {metrics?.as_of_date ?? paymentMetrics?.as_of_date ?? "—"}.
       </p>
 
       {error && <p className="dashboard__error">{error}</p>}
       {loading && <p className="dashboard__muted">Loading metrics…</p>}
+
+      {!loading && paymentMetrics && (
+        <div className="dashboard__metrics">
+          <Link className="dashboard__metric" to="/payments/history">
+            <span className="dashboard__metric-label">Collections today</span>
+            <span className="dashboard__metric-value">
+              {paymentMetrics.currency_code} {paymentMetrics.collections_today}
+            </span>
+          </Link>
+          <Link className="dashboard__metric" to="/payments/history">
+            <span className="dashboard__metric-label">Collections this month</span>
+            <span className="dashboard__metric-value">
+              {paymentMetrics.currency_code} {paymentMetrics.collections_this_month}
+            </span>
+          </Link>
+          <Link className="dashboard__metric" to="/payments/dues">
+            <span className="dashboard__metric-label">Outstanding total</span>
+            <span className="dashboard__metric-value">
+              {paymentMetrics.currency_code} {paymentMetrics.outstanding_total}
+            </span>
+          </Link>
+          <Link className="dashboard__metric" to="/payments/dues">
+            <span className="dashboard__metric-label">Members with outstanding</span>
+            <span className="dashboard__metric-value">
+              {paymentMetrics.members_with_outstanding}
+            </span>
+          </Link>
+        </div>
+      )}
 
       {!loading && metrics && (
         <div className="dashboard__metrics">
@@ -123,8 +163,8 @@ export function DashboardPage() {
       </dl>
 
       <p className="dashboard__note">
-        Open <Link to="/members">Members</Link> or <Link to="/plans">Plans</Link> to manage
-        enrollments. Payments remain a later Phase 2 slice.
+        Open <Link to="/payments/dues">Dues</Link>, <Link to="/payments/history">Payment history</Link>,{" "}
+        <Link to="/members">Members</Link>, or <Link to="/plans">Plans</Link>.
       </p>
     </section>
   );

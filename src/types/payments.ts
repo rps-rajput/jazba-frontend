@@ -1,3 +1,5 @@
+export type PaymentMethod = "cash" | "upi" | "card" | "bank_transfer" | "other";
+
 export type PaymentAllocation = {
   id: string;
   membership_id: string;
@@ -31,6 +33,36 @@ export type Payment = {
 
 export type PaymentListData = {
   items: Payment[];
+};
+
+export type PaymentRecordPayload = {
+  membership_id: string;
+  amount: string;
+  method: PaymentMethod;
+  idempotency_key: string;
+  paid_at?: string | null;
+  note?: string | null;
+};
+
+export type PaymentDueItem = {
+  membership_id: string;
+  member_id: string;
+  member_code: string | null;
+  full_name: string | null;
+  phone: string | null;
+  is_active: boolean | null;
+  plan_name: string;
+  start_date: string;
+  end_date: string;
+  membership_status: string;
+  amount_due: string;
+  amount_paid: string;
+  amount_outstanding: string;
+  payment_status: string;
+};
+
+export type PaymentDuesData = {
+  items: PaymentDueItem[];
 };
 
 export type PaymentReceipt = {
@@ -82,3 +114,11 @@ export type PaymentReceipt = {
     reversed_at: string | null;
   } | null;
 };
+
+export const PAYMENT_METHODS: PaymentMethod[] = [
+  "cash",
+  "upi",
+  "card",
+  "bank_transfer",
+  "other",
+];

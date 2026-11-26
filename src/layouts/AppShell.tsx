@@ -31,7 +31,7 @@ export function AppShell() {
               Sign out
             </Link>
           )}
-          <p className="app-shell__phase">Phase 2a</p>
+          <p className="app-shell__phase">Phase 2</p>
         </div>
       </header>
 
@@ -51,6 +51,12 @@ export function AppShell() {
             className={({ isActive }) => (isActive ? "is-active" : undefined)}
           >
             Plans
+          </NavLink>
+          <NavLink
+            to="/payments/dues"
+            className={({ isActive }) => (isActive ? "is-active" : undefined)}
+          >
+            Payments
           </NavLink>
           <NavLink
             to="/system"
