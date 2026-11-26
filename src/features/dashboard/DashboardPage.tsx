@@ -53,23 +53,38 @@ export function DashboardPage() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    Promise.all([
+    Promise.allSettled([
       fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal),
       fetchPaymentMetrics(gymId, controller.signal),
     ])
-      .then(([memberResponse, paymentResponse]) => {
-        setMetrics(memberResponse.data);
-        setPaymentMetrics(paymentResponse.data);
-      })
-      .catch((err: unknown) => {
+      .then(([memberResult, paymentResult]) => {
         if (controller.signal.aborted) return;
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : err instanceof Error
+        const errors: string[] = [];
+        if (memberResult.status === "fulfilled") {
+          setMetrics(memberResult.value.data);
+        } else {
+          const err = memberResult.reason;
+          errors.push(
+            err instanceof ApiClientError
               ? err.message
-              : "Unable to load metrics.",
-        );
+              : err instanceof Error
+                ? err.message
+                : "Unable to load member metrics.",
+          );
+        }
+        if (paymentResult.status === "fulfilled") {
+          setPaymentMetrics(paymentResult.value.data);
+        } else {
+          const err = paymentResult.reason;
+          errors.push(
+            err instanceof ApiClientError
+              ? err.message
+              : err instanceof Error
+                ? err.message
+                : "Unable to load payment metrics.",
+          );
+        }
+        setError(errors.length ? errors.join(" ") : null);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

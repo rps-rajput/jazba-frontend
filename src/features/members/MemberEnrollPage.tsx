@@ -37,6 +37,7 @@ export function MemberEnrollPage() {
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [discount, setDiscount] = useState("0.00");
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [overlaps, setOverlaps] = useState<OverlapItem[]>([]);
@@ -48,6 +49,7 @@ export function MemberEnrollPage() {
       return;
     }
     const controller = new AbortController();
+    setLoadFailed(false);
     Promise.all([
       fetchMember(gymId, memberId, controller.signal),
       listPlans(gymId, { page: 1, pageSize: 100 }, controller.signal),
@@ -62,6 +64,9 @@ export function MemberEnrollPage() {
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
+        setLoadFailed(true);
+        setMember(null);
+        setPlans([]);
         setError(
           err instanceof ApiClientError
             ? err.message
@@ -77,7 +82,7 @@ export function MemberEnrollPage() {
   }, [gymId, memberId]);
 
   async function submit(confirmOverlap: boolean) {
-    if (!gymId || !memberId || !planId) return;
+    if (!gymId || !memberId || !planId || !member?.is_active) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -123,6 +128,8 @@ export function MemberEnrollPage() {
     );
   }
 
+  const canEnroll = Boolean(member?.is_active) && plans.length > 0 && !loadFailed;
+
   return (
     <section className="members">
       <h2>Enroll member</h2>
@@ -135,7 +142,34 @@ export function MemberEnrollPage() {
       {error && <p className="members__error">{error}</p>}
       {loading && <p className="members__muted">Loading…</p>}
 
-      {!loading && (
+      {!loading && loadFailed && (
+        <p className="members__empty">
+          Unable to load enrollment.{" "}
+          <Link className="members__link" to={`/members/${memberId}`}>
+            Back to member
+          </Link>
+        </p>
+      )}
+
+      {!loading && member && !member.is_active && (
+        <p className="members__empty">
+          Inactive members cannot enroll or renew. Activate the member first.{" "}
+          <Link className="members__link" to={`/members/${memberId}`}>
+            Back to member
+          </Link>
+        </p>
+      )}
+
+      {!loading && member?.is_active && plans.length === 0 && !loadFailed && (
+        <p className="members__empty">
+          No active plans are available. Create or reactivate a plan first.{" "}
+          <Link className="members__link" to="/plans">
+            Open plans
+          </Link>
+        </p>
+      )}
+
+      {!loading && canEnroll && (
         <form className="members__form" onSubmit={onSubmit}>
           <div className="members__field">
             <label htmlFor="enroll-plan">Plan</label>
@@ -179,7 +213,7 @@ export function MemberEnrollPage() {
         </form>
       )}
 
-      {showConfirm && overlaps.length > 0 && (
+      {showConfirm && overlaps.length > 0 && canEnroll && (
         <div className="members__panel" role="dialog" aria-modal="true">
           <h3>Confirm replacement</h3>
           <p className="members__intro">

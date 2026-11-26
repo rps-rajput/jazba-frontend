@@ -57,12 +57,28 @@ export function MemberDetailPage() {
 
   async function reload(signal?: AbortSignal) {
     if (!gymId || !memberId) return;
-    const [memberResponse, paymentsResponse] = await Promise.all([
-      fetchMember(gymId, memberId, signal),
-      listMemberPayments(gymId, memberId, { pageSize: 50 }, signal),
-    ]);
+    const memberResponse = await fetchMember(gymId, memberId, signal);
     setMember(memberResponse.data);
-    setPayments(paymentsResponse.data.items);
+    try {
+      const paymentsResponse = await listMemberPayments(
+        gymId,
+        memberId,
+        { pageSize: 50 },
+        signal,
+      );
+      if (signal?.aborted) return;
+      setPayments(paymentsResponse.data.items);
+    } catch (err) {
+      if (signal?.aborted) return;
+      setPayments([]);
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Unable to load payment history.",
+      );
+    }
   }
 
   useEffect(() => {
@@ -72,9 +88,12 @@ export function MemberDetailPage() {
     }
     const controller = new AbortController();
     setLoading(true);
+    setError(null);
     reload(controller.signal)
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
+        setMember(null);
+        setPayments([]);
         setError(
           err instanceof ApiClientError
             ? err.message
