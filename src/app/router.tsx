@@ -1,5 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
+import { AttendancePage } from "../features/attendance/AttendancePage";
+import { AttendanceQrPage } from "../features/attendance/AttendanceQrPage";
+import { AttendanceReportsPage } from "../features/attendance/AttendanceReportsPage";
 import { PublicCheckInPage } from "../features/attendance/PublicCheckInPage";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { LoginPage } from "../features/auth/LoginPage";
@@ -53,6 +56,9 @@ export function AppRouter() {
             <Route path="/members/new" element={<MemberCreatePage />} />
             <Route path="/members/:memberId" element={<MemberDetailPage />} />
             <Route path="/members/:memberId/enroll" element={<MemberEnrollPage />} />
+            <Route path="/attendance" element={<AttendancePage />} />
+            <Route path="/attendance/reports" element={<AttendanceReportsPage />} />
+            <Route path="/attendance/qr" element={<AttendanceQrPage />} />
             <Route path="/payments/dues" element={<DuesPage />} />
             <Route path="/payments/history" element={<PaymentsHistoryPage />} />
             <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />

@@ -20,3 +20,5 @@ export type PaymentMetrics = {
   payments_recorded_this_month: number;
   payments_reversed_this_month: number;
 };
+
+export type { AttendanceMetrics } from "./attendance";
