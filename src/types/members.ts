@@ -12,6 +12,10 @@ export type MembershipSummary = {
   status: string;
   status_reason: string | null;
   enrolled_at: string | null;
+  amount_due?: string;
+  amount_paid?: string;
+  amount_outstanding?: string;
+  payment_status?: string;
 };
 
 export type Member = {

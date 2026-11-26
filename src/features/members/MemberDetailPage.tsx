@@ -8,7 +8,9 @@ import {
   deactivateMember,
   fetchMember,
 } from "../../services/memberService";
+import { listMemberPayments } from "../../services/paymentService";
 import type { DuplicatePhoneWarning, Member } from "../../types/members";
+import type { Payment } from "../../types/payments";
 
 import "./MembersPage.scss";
 
@@ -22,6 +24,7 @@ export function MemberDetailPage() {
       ?.duplicatePhoneWarning ?? null;
 
   const [member, setMember] = useState<Member | null>(null);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,8 +37,14 @@ export function MemberDetailPage() {
     }
     const controller = new AbortController();
     setLoading(true);
-    fetchMember(gymId, memberId, controller.signal)
-      .then((response) => setMember(response.data))
+    Promise.all([
+      fetchMember(gymId, memberId, controller.signal),
+      listMemberPayments(gymId, memberId, { pageSize: 50 }, controller.signal),
+    ])
+      .then(([memberResponse, paymentsResponse]) => {
+        setMember(memberResponse.data);
+        setPayments(paymentsResponse.data.items);
+      })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
         setError(
@@ -173,9 +182,60 @@ export function MemberDetailPage() {
                   <dt>Discount</dt>
                   <dd>{member.current_membership.discount_amount}</dd>
                 </div>
+                <div>
+                  <dt>Payment status</dt>
+                  <dd>{member.current_membership.payment_status ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>Outstanding</dt>
+                  <dd>{member.current_membership.amount_outstanding ?? "—"}</dd>
+                </div>
               </dl>
             ) : (
               <p className="members__empty">No current membership.</p>
+            )}
+          </div>
+
+          <div className="members__panel">
+            <h3>Payment history</h3>
+            {payments.length === 0 ? (
+              <p className="members__empty">No payments recorded yet.</p>
+            ) : (
+              <table className="members__table">
+                <thead>
+                  <tr>
+                    <th>Receipt</th>
+                    <th>Paid at</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((payment) => (
+                    <tr key={payment.id}>
+                      <td>{payment.receipt_number}</td>
+                      <td>
+                        {payment.paid_at
+                          ? new Date(payment.paid_at).toLocaleString()
+                          : "—"}
+                      </td>
+                      <td>{payment.amount}</td>
+                      <td>{payment.method}</td>
+                      <td>{payment.status}</td>
+                      <td>
+                        <Link
+                          className="members__link"
+                          to={`/payments/${payment.id}/receipt`}
+                        >
+                          Receipt
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </div>
 
