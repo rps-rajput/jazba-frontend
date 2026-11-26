@@ -35,9 +35,19 @@ This repository is independent of `JAZBA-Backend`. It calls FastAPI over HTTPS/H
 - Member detail — record payment (inactive OK), payment history, owner reverse
 - Dashboard — collections + outstanding tiles with deep links
 
+### Phase 3A — QR attendance (complete on `phase-3a-attendance`)
+- Public `/check-in/:token` (no staff auth header) — Member ID + IN/OUT
+- `/attendance` — day metrics, filters, history, manual punch, edit, owner void
+- `/attendance/reports` — day/week/month trends
+- `/attendance/qr` — owner QR render/copy/print/regenerate
+- Member detail — attendance summary + recent punches
+- Dashboard — visitors / inside / punches tiles
+- Vitest: `npm test`
+
 Completion records:
 - `jazba_documentation/06-DELIVERY/PHASE_2A_MEMBERS_COMPLETION.md`
 - `jazba_documentation/06-DELIVERY/PHASE_2_PAYMENTS_COMPLETION.md`
+- `jazba_documentation/06-DELIVERY/PHASE_3A_ATTENDANCE_COMPLETION.md`
 
 ## Setup
 
@@ -70,7 +80,7 @@ npm run dev
 
 Open http://127.0.0.1:5173
 
-With the backend on port 8000 (Alembic head including `20261125_0004`): sign up → onboarding → create gym → plans → members → enroll → record payment → receipt → dues/dashboard.
+With the backend on port 8000 (Alembic head including `20261126_0005` and attendance secrets configured): sign up → onboarding → create gym → plans → members → enroll → record payment → attendance QR → public check-in → dues/dashboard.
 
 ## Verification checklist
 
@@ -96,11 +106,20 @@ With the backend on port 8000 (Alembic head including `20261125_0004`): sign up 
 - [ ] Owner can reverse with reason; employee cannot
 - [ ] `npm run build` succeeds
 
+### Phase 3A Attendance
+- [ ] Owner opens `/attendance/qr`, copies link, opens `/check-in/:token` on a phone-sized viewport
+- [ ] Public punch IN then duplicate; OUT; invalid member ID; membership inactive messaging
+- [ ] Staff manual punch + edit with reason; employee cannot void; owner void + replacement
+- [ ] Currently inside respects noon shift boundary; reports load day/week/month
+- [ ] Dashboard attendance tiles and member detail attendance section populate
+- [ ] `npm test` and `npm run build` succeed
+
 **Automation:** do not drive `/signup` or `/forgot-password` in automated tests (those can send Supabase Auth email). Backend suites use local JWTs or Admin-created users only.
 
 ## Scripts
 
 - `npm run dev` — Vite development server
 - `npm run build` — production build
+- `npm run test` — Vitest
 - `npm run lint` — oxlint
 - `npm run format` — Prettier
