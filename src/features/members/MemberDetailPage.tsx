@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
 import { ApiClientError } from "../../services/apiClient";
@@ -8,24 +8,78 @@ import {
   deactivateMember,
   fetchMember,
 } from "../../services/memberService";
-import type { DuplicatePhoneWarning, Member } from "../../types/members";
+import {
+  listMemberPayments,
+  recordPayment,
+  reversePayment,
+} from "../../services/paymentService";
+import type { DuplicatePhoneWarning, Member, MembershipSummary } from "../../types/members";
+import type { Payment, PaymentMethod } from "../../types/payments";
+import { PAYMENT_METHODS } from "../../types/payments";
 
 import "./MembersPage.scss";
+
+function payableMemberships(member: Member): MembershipSummary[] {
+  const rows = member.membership_history ?? [];
+  return rows.filter((row) => {
+    const outstanding = Number(row.amount_outstanding ?? "0");
+    return Number.isFinite(outstanding) && outstanding > 0;
+  });
+}
 
 export function MemberDetailPage() {
   const { memberId } = useParams<{ memberId: string }>();
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
+  const isOwner = profile?.current_gym?.role === "GYM_OWNER";
+  const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const payMembershipId = searchParams.get("pay");
   const initialWarning =
     (location.state as { duplicatePhoneWarning?: DuplicatePhoneWarning | null } | null)
       ?.duplicatePhoneWarning ?? null;
 
   const [member, setMember] = useState<Member | null>(null);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning] = useState<DuplicatePhoneWarning | null>(initialWarning);
+  const [membershipId, setMembershipId] = useState("");
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState<PaymentMethod>("cash");
+  const [note, setNote] = useState("");
+  const [submittingPayment, setSubmittingPayment] = useState(false);
+  const [busyPaymentId, setBusyPaymentId] = useState<string | null>(null);
+
+  const dues = useMemo(() => (member ? payableMemberships(member) : []), [member]);
+
+  async function reload(signal?: AbortSignal) {
+    if (!gymId || !memberId) return;
+    const memberResponse = await fetchMember(gymId, memberId, signal);
+    setMember(memberResponse.data);
+    try {
+      const paymentsResponse = await listMemberPayments(
+        gymId,
+        memberId,
+        { pageSize: 50 },
+        signal,
+      );
+      if (signal?.aborted) return;
+      setPayments(paymentsResponse.data.items);
+    } catch (err) {
+      if (signal?.aborted) return;
+      setPayments([]);
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Unable to load payment history.",
+      );
+    }
+  }
 
   useEffect(() => {
     if (!gymId || !memberId) {
@@ -34,10 +88,12 @@ export function MemberDetailPage() {
     }
     const controller = new AbortController();
     setLoading(true);
-    fetchMember(gymId, memberId, controller.signal)
-      .then((response) => setMember(response.data))
+    setError(null);
+    reload(controller.signal)
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
+        setMember(null);
+        setPayments([]);
         setError(
           err instanceof ApiClientError
             ? err.message
@@ -51,6 +107,18 @@ export function MemberDetailPage() {
       });
     return () => controller.abort();
   }, [gymId, memberId]);
+
+  useEffect(() => {
+    if (!dues.length) {
+      setMembershipId("");
+      setAmount("");
+      return;
+    }
+    const preferred =
+      dues.find((row) => row.id === payMembershipId) ?? dues[0];
+    setMembershipId(preferred.id);
+    setAmount(preferred.amount_outstanding ?? "");
+  }, [dues, payMembershipId]);
 
   async function toggleActive() {
     if (!gymId || !member) return;
@@ -74,6 +142,61 @@ export function MemberDetailPage() {
     }
   }
 
+  async function onRecordPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!gymId || !membershipId) return;
+    setSubmittingPayment(true);
+    setError(null);
+    try {
+      const response = await recordPayment(gymId, {
+        membership_id: membershipId,
+        amount: amount.trim(),
+        method,
+        note: note.trim() || null,
+        idempotency_key: crypto.randomUUID(),
+      });
+      await reload();
+      setNote("");
+      navigate(`/payments/${response.data.id}/receipt`);
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Unable to record payment.",
+      );
+    } finally {
+      setSubmittingPayment(false);
+    }
+  }
+
+  async function onReverse(payment: Payment) {
+    if (!gymId || !isOwner) return;
+    const reason = window.prompt("Reason for full reversal?");
+    if (reason === null) return;
+    if (!reason.trim()) {
+      setError("A non-empty reason is required to reverse a payment.");
+      return;
+    }
+    setBusyPaymentId(payment.id);
+    setError(null);
+    try {
+      await reversePayment(gymId, payment.id, reason.trim());
+      await reload();
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Unable to reverse payment.",
+      );
+    } finally {
+      setBusyPaymentId(null);
+    }
+  }
+
   if (!gymId || !memberId) {
     return (
       <section className="members">
@@ -87,7 +210,8 @@ export function MemberDetailPage() {
     <section className="members">
       <h2>Member detail</h2>
       <p className="members__intro">
-        Profile and membership history. Enrollment actions arrive in the next milestone.
+        Profile, membership history, and payments. Inactive members can still record payments against
+        outstanding balances.
       </p>
       {error && <p className="members__error">{error}</p>}
       {warning && (
@@ -173,9 +297,138 @@ export function MemberDetailPage() {
                   <dt>Discount</dt>
                   <dd>{member.current_membership.discount_amount}</dd>
                 </div>
+                <div>
+                  <dt>Payment status</dt>
+                  <dd>{member.current_membership.payment_status ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>Outstanding</dt>
+                  <dd>{member.current_membership.amount_outstanding ?? "—"}</dd>
+                </div>
               </dl>
             ) : (
               <p className="members__empty">No current membership.</p>
+            )}
+          </div>
+
+          {dues.length > 0 && (
+            <div className="members__panel">
+              <h3>Record payment</h3>
+              <form className="members__form" onSubmit={onRecordPayment}>
+                <div className="members__field">
+                  <label htmlFor="pay-membership">Membership</label>
+                  <select
+                    id="pay-membership"
+                    required
+                    value={membershipId}
+                    onChange={(event) => {
+                      const nextId = event.target.value;
+                      setMembershipId(nextId);
+                      const selected = dues.find((row) => row.id === nextId);
+                      setAmount(selected?.amount_outstanding ?? "");
+                    }}
+                  >
+                    {dues.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.plan_name} · outstanding {row.amount_outstanding} · {row.status}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="members__field">
+                  <label htmlFor="pay-amount">Amount</label>
+                  <input
+                    id="pay-amount"
+                    required
+                    inputMode="decimal"
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                  />
+                </div>
+                <div className="members__field">
+                  <label htmlFor="pay-method">Method</label>
+                  <select
+                    id="pay-method"
+                    value={method}
+                    onChange={(event) => setMethod(event.target.value as PaymentMethod)}
+                  >
+                    {PAYMENT_METHODS.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="members__field">
+                  <label htmlFor="pay-note">Note</label>
+                  <textarea
+                    id="pay-note"
+                    rows={2}
+                    maxLength={500}
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                  />
+                </div>
+                <button className="members__submit" type="submit" disabled={submittingPayment}>
+                  {submittingPayment ? "Recording…" : "Record payment"}
+                </button>
+              </form>
+            </div>
+          )}
+
+          <div className="members__panel">
+            <h3>Payment history</h3>
+            {payments.length === 0 ? (
+              <p className="members__empty">No payments recorded yet.</p>
+            ) : (
+              <table className="members__table">
+                <thead>
+                  <tr>
+                    <th>Receipt</th>
+                    <th>Paid at</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((payment) => (
+                    <tr key={payment.id}>
+                      <td>{payment.receipt_number}</td>
+                      <td>
+                        {payment.paid_at
+                          ? new Date(payment.paid_at).toLocaleString()
+                          : "—"}
+                      </td>
+                      <td>{payment.amount}</td>
+                      <td>{payment.method}</td>
+                      <td>{payment.status}</td>
+                      <td>
+                        <Link
+                          className="members__link"
+                          to={`/payments/${payment.id}/receipt`}
+                        >
+                          Receipt
+                        </Link>
+                        {isOwner && payment.status === "recorded" && (
+                          <>
+                            {" · "}
+                            <button
+                              type="button"
+                              className="members__button"
+                              disabled={busyPaymentId === payment.id}
+                              onClick={() => onReverse(payment)}
+                            >
+                              Reverse
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </div>
 
@@ -191,7 +444,7 @@ export function MemberDetailPage() {
                     <th>Start</th>
                     <th>End</th>
                     <th>Agreed</th>
-                    <th>Discount</th>
+                    <th>Outstanding</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -202,7 +455,7 @@ export function MemberDetailPage() {
                       <td>{row.start_date}</td>
                       <td>{row.end_date}</td>
                       <td>{row.agreed_price}</td>
-                      <td>{row.discount_amount}</td>
+                      <td>{row.amount_outstanding ?? "—"}</td>
                       <td>{row.status}</td>
                     </tr>
                   ))}

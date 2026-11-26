@@ -14,6 +14,9 @@ import { MemberCreatePage } from "../features/members/MemberCreatePage";
 import { MemberDetailPage } from "../features/members/MemberDetailPage";
 import { MemberEnrollPage } from "../features/members/MemberEnrollPage";
 import { MembersPage } from "../features/members/MembersPage";
+import { DuesPage } from "../features/payments/DuesPage";
+import { PaymentsHistoryPage } from "../features/payments/PaymentsHistoryPage";
+import { ReceiptPage } from "../features/payments/ReceiptPage";
 import { PlanFormPage } from "../features/plans/PlanFormPage";
 import { PlansPage } from "../features/plans/PlansPage";
 import { AppShell } from "../layouts/AppShell";
@@ -44,6 +47,9 @@ export function AppRouter() {
             <Route path="/members/new" element={<MemberCreatePage />} />
             <Route path="/members/:memberId" element={<MemberDetailPage />} />
             <Route path="/members/:memberId/enroll" element={<MemberEnrollPage />} />
+            <Route path="/payments/dues" element={<DuesPage />} />
+            <Route path="/payments/history" element={<PaymentsHistoryPage />} />
+            <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:planId" element={<PlanFormPage />} />

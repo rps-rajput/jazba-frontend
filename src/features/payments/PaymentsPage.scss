@@ -1,0 +1,144 @@
+.payments {
+  padding: var(--jazba-space-4);
+  border-radius: var(--jazba-radius);
+  background: rgba(22, 40, 32, 0.92);
+  border: 1px solid rgba(62, 207, 142, 0.18);
+}
+
+.payments h2 {
+  margin: 0 0 var(--jazba-space-2);
+}
+
+.payments__intro {
+  margin: 0 0 var(--jazba-space-4);
+  color: var(--jazba-color-muted);
+  line-height: 1.5;
+}
+
+.payments__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-3);
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: var(--jazba-space-4);
+}
+
+.payments__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-3);
+  align-items: end;
+}
+
+.payments__field {
+  display: grid;
+  gap: var(--jazba-space-1);
+}
+
+.payments__field label {
+  font-size: 0.85rem;
+  color: var(--jazba-color-muted);
+}
+
+.payments__field input,
+.payments__field select,
+.payments__field textarea {
+  border: 1px solid rgba(167, 185, 176, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 28, 23, 0.85);
+  color: var(--jazba-color-text);
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+}
+
+.payments__error {
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-color-danger);
+}
+
+.payments__muted,
+.payments__empty {
+  margin: 0;
+  color: var(--jazba-color-muted);
+}
+
+.payments__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.payments__table th,
+.payments__table td {
+  padding: 0.7rem 0.55rem;
+  border-bottom: 1px solid rgba(167, 185, 176, 0.16);
+  text-align: left;
+  vertical-align: top;
+}
+
+.payments__table th {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jazba-color-muted);
+  font-weight: 600;
+}
+
+.payments__link {
+  color: var(--jazba-color-accent);
+  text-decoration: none;
+}
+
+.payments__button,
+.payments__submit {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  background: var(--jazba-color-accent);
+  color: #062016;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payments__button--ghost {
+  background: transparent;
+  color: var(--jazba-color-accent);
+  border: 1px solid rgba(62, 207, 142, 0.35);
+}
+
+.payments__button:disabled,
+.payments__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.payments__form {
+  display: grid;
+  gap: var(--jazba-space-3);
+  max-width: 28rem;
+  margin-bottom: var(--jazba-space-4);
+}
+
+.payments__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-3);
+  align-items: center;
+}
+
+.payments__tabs {
+  display: flex;
+  gap: var(--jazba-space-3);
+  margin-bottom: var(--jazba-space-4);
+}
+
+.payments__tabs a {
+  color: var(--jazba-color-muted);
+  text-decoration: none;
+}
+
+.payments__tabs a.is-active {
+  color: var(--jazba-color-accent);
+  font-weight: 600;
+}

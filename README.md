@@ -28,9 +28,16 @@ This repository is independent of `JAZBA-Backend`. It calls FastAPI over HTTPS/H
 - `/members/:id/enroll` — enroll/renew with overlap confirmation panel
 - Dashboard — non-financial member metrics with deep-links to filtered lists
 
-**Payments UI is deferred** to a later Phase 2 slice. Phase 2a has no dues, receipts, or collections screens.
+### Phase 2 Payments (complete on `phase-2`)
+- `/payments/dues` — outstanding memberships (inactive included)
+- `/payments/history` — filters + receipt links; owner reverse
+- `/payments/:id/receipt` — printable receipt
+- Member detail — record payment (inactive OK), payment history, owner reverse
+- Dashboard — collections + outstanding tiles with deep links
 
-Completion record: `jazba_documentation/06-DELIVERY/PHASE_2A_MEMBERS_COMPLETION.md`.
+Completion records:
+- `jazba_documentation/06-DELIVERY/PHASE_2A_MEMBERS_COMPLETION.md`
+- `jazba_documentation/06-DELIVERY/PHASE_2_PAYMENTS_COMPLETION.md`
 
 ## Setup
 
@@ -63,7 +70,7 @@ npm run dev
 
 Open http://127.0.0.1:5173
 
-With the backend on port 8000 (Alembic head including `20261125_0003`): sign up → onboarding → create gym → plans → members → enroll → dashboard metrics.
+With the backend on port 8000 (Alembic head including `20261125_0004`): sign up → onboarding → create gym → plans → members → enroll → record payment → receipt → dues/dashboard.
 
 ## Verification checklist
 
@@ -80,6 +87,13 @@ With the backend on port 8000 (Alembic head including `20261125_0003`): sign up 
 - [ ] Member detail shows history; inactive members cannot enroll
 - [ ] Enroll with overlapping active membership shows confirmation list, then succeeds with confirm
 - [ ] Dashboard metrics match filtered `/members?membership_filter=…` lists
+- [ ] `npm run build` succeeds
+
+### Phase 2 Payments
+- [ ] Record partial then full payment from member detail; receipt print works
+- [ ] Inactive member with outstanding can still record payment; enroll remains blocked
+- [ ] Dues list shows outstanding rows; dashboard collection/outstanding tiles deep-link
+- [ ] Owner can reverse with reason; employee cannot
 - [ ] `npm run build` succeeds
 
 **Automation:** do not drive `/signup` or `/forgot-password` in automated tests (those can send Supabase Auth email). Backend suites use local JWTs or Admin-created users only.

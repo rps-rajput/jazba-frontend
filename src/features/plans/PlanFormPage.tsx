@@ -214,7 +214,8 @@ export function PlanFormPage() {
                   id="plan-price"
                   required
                   inputMode="decimal"
-                  pattern="^\\d+(\\.\\d{1,2})?$"
+                  pattern="[0-9]+([.][0-9]{1,2})?"
+                  title="Enter an amount with up to 2 decimal places, e.g. 1000 or 1000.00"
                   value={price}
                   onChange={(event) => setPrice(event.target.value)}
                 />
