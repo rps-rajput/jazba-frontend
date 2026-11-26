@@ -28,6 +28,8 @@ type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string | null;
+  /** When false, never attach Authorization (public endpoints). Default true. */
+  auth?: boolean;
   signal?: AbortSignal;
 };
 
@@ -40,7 +42,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     headers["Content-Type"] = "application/json";
   }
 
-  const token = options.token ?? accessTokenProvider?.() ?? null;
+  const useAuth = options.auth !== false;
+  const token = useAuth ? (options.token ?? accessTokenProvider?.() ?? null) : null;
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }

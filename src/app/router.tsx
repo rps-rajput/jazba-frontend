@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
+import { PublicCheckInPage } from "../features/attendance/PublicCheckInPage";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { LogoutPage } from "../features/auth/LogoutPage";
@@ -21,11 +22,16 @@ import { PlanFormPage } from "../features/plans/PlanFormPage";
 import { PlansPage } from "../features/plans/PlansPage";
 import { AppShell } from "../layouts/AppShell";
 import { AuthShell } from "../layouts/AuthShell";
+import { PublicShell } from "../layouts/PublicShell";
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route element={<PublicShell />}>
+          <Route path="/check-in/:token" element={<PublicCheckInPage />} />
+        </Route>
+
         <Route element={<RequireGuest />}>
           <Route element={<AuthShell />}>
             <Route path="/login" element={<LoginPage />} />
