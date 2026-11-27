@@ -142,7 +142,7 @@ export function ExpensesListPage() {
         </label>
       </div>
 
-      {error && <p className="expenses__error">{error}</p>}
+      {error && <p className="expenses__error" role="alert">{error}</p>}
       <p className="expenses__total">Operating total (non-voided): ₹{total}</p>
       {loading ? (
         <p className="expenses__muted">Loading…</p>

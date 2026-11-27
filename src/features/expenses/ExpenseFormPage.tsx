@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import { localDateInZone } from "../../lib/gymTime";
 import { useAuth } from "../auth/useAuth";
 import { usePermission } from "../auth/usePermission";
 import { ApiClientError } from "../../services/apiClient";
@@ -15,6 +16,9 @@ import type { ExpenseCategory, PaymentMethod } from "../../types/expenses";
 import { EXPENSE_PAYMENT_METHODS } from "../../types/expenses";
 
 import "./ExpensesPage.scss";
+
+/** Matches the private bucket limit (5 MB). Server/bucket remain authoritative. */
+const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 
 function contentTypeForFile(file: File): "image/jpeg" | "image/png" | "image/webp" | "application/pdf" | null {
   if (file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp" || file.type === "application/pdf") {
@@ -44,6 +48,28 @@ export function ExpenseFormPage() {
   const [receipt, setReceipt] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Once the expense row exists, a retry (e.g. after a failed receipt upload) must not
+  // create a second expense.
+  const createdExpenseId = useRef<string | null>(null);
+  const today = localDateInZone(profile?.current_gym?.timezone ?? "Asia/Kolkata");
+
+  function onReceiptChange(input: HTMLInputElement) {
+    const file = input.files?.[0] ?? null;
+    if (file && file.size > MAX_RECEIPT_BYTES) {
+      input.value = "";
+      setReceipt(null);
+      setError("Receipt is larger than 5 MB. Choose a smaller file.");
+      return;
+    }
+    if (file && !contentTypeForFile(file)) {
+      input.value = "";
+      setReceipt(null);
+      setError("Receipt must be jpeg, png, webp, or pdf.");
+      return;
+    }
+    setError(null);
+    setReceipt(file);
+  }
 
   useEffect(() => {
     if (!gymId || !canCreate) return;
@@ -72,16 +98,20 @@ export function ExpenseFormPage() {
     setBusy(true);
     setError(null);
     try {
-      const response = await recordExpense(gymId, {
-        category_id: categoryId,
-        title: title.trim(),
-        amount: amount.trim(),
-        method,
-        expense_date: expenseDate,
-        remarks: remarks.trim() || null,
-        idempotency_key: crypto.randomUUID(),
-      });
-      const expenseId = response.data.id;
+      let expenseId = createdExpenseId.current;
+      if (!expenseId) {
+        const response = await recordExpense(gymId, {
+          category_id: categoryId,
+          title: title.trim(),
+          amount: amount.trim(),
+          method,
+          expense_date: expenseDate,
+          remarks: remarks.trim() || null,
+          idempotency_key: crypto.randomUUID(),
+        });
+        expenseId = response.data.id;
+        createdExpenseId.current = expenseId;
+      }
       if (receipt) {
         const contentType = contentTypeForFile(receipt);
         if (!contentType) {
@@ -99,7 +129,9 @@ export function ExpenseFormPage() {
           body: receipt,
         });
         if (!put.ok) {
-          throw new Error("Receipt upload failed. Expense was saved without a receipt.");
+          throw new Error(
+            "Receipt upload failed. The expense is saved. Press Save to retry the receipt, or clear the file and press Save to continue without it.",
+          );
         }
         await confirmAttachment(gymId, upload.data.id);
       }
@@ -145,7 +177,11 @@ export function ExpenseFormPage() {
         Tip: gym-use equipment is an expense. Items bought for resale belong under Products
         purchases.
       </p>
-      {error && <p className="expenses__error">{error}</p>}
+      {error && (
+        <p className="expenses__error" role="alert">
+          {error}
+        </p>
+      )}
       <form className="expenses__form" onSubmit={onSubmit}>
         <label className="expenses__field">
           <span>Category</span>
@@ -184,6 +220,7 @@ export function ExpenseFormPage() {
           <input
             required
             type="date"
+            max={today}
             value={expenseDate}
             onChange={(e) => setExpenseDate(e.target.value)}
           />
@@ -210,7 +247,7 @@ export function ExpenseFormPage() {
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
-            onChange={(e) => setReceipt(e.target.files?.[0] ?? null)}
+            onChange={(e) => onReceiptChange(e.target)}
           />
         </label>
         <button className="button" type="submit" disabled={busy}>

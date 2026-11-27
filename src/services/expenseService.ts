@@ -21,7 +21,7 @@ export async function createExpenseCategory(
 ) {
   return apiRequest<ExpenseCategory>(`/api/v1/gyms/${gymId}/expense-categories/`, {
     method: "POST",
-    body: JSON.stringify({ display_name: displayName }),
+    body: { display_name: displayName },
   });
 }
 
@@ -34,7 +34,7 @@ export async function renameExpenseCategory(
     `/api/v1/gyms/${gymId}/expense-categories/${categoryId}`,
     {
       method: "PATCH",
-      body: JSON.stringify({ display_name: displayName }),
+      body: { display_name: displayName },
     },
   );
 }
@@ -75,7 +75,7 @@ export async function getExpense(gymId: string, expenseId: string, signal?: Abor
 export async function recordExpense(gymId: string, payload: ExpenseRecordPayload) {
   return apiRequest<Expense>(`/api/v1/gyms/${gymId}/expenses/`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -86,7 +86,7 @@ export async function correctExpense(
 ) {
   return apiRequest<Expense>(`/api/v1/gyms/${gymId}/expenses/${expenseId}/correct`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -97,7 +97,7 @@ export async function voidExpense(
 ) {
   return apiRequest<Expense>(`/api/v1/gyms/${gymId}/expenses/${expenseId}/void`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -116,7 +116,7 @@ export async function requestAttachmentUploadUrl(
     storage_path: string;
   }>(`/api/v1/gyms/${gymId}/attachments/upload-url`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 

@@ -120,7 +120,7 @@ export function StaffSettingsPage() {
         toward the staff limit.
       </p>
       {loading && <p>Loading…</p>}
-      {error && <p className="settings-page__error">{error}</p>}
+      {error && <p className="settings-page__error" role="alert">{error}</p>}
       {message && <p className="settings-page__ok">{message}</p>}
 
       <form className="settings-page__form" onSubmit={onInvite}>

@@ -97,7 +97,7 @@ export function ProductsListPage() {
           )}
         </div>
       </div>
-      {error && <p className="inventory__error">{error}</p>}
+      {error && <p className="inventory__error" role="alert">{error}</p>}
       {loading ? (
         <p className="inventory__muted">Loading…</p>
       ) : items.length === 0 ? (

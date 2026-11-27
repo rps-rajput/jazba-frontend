@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+import { formatDateInZone } from "../../lib/gymTime";
 import { useAuth } from "../auth/useAuth";
 import { useModuleEnabled, usePermission } from "../auth/usePermission";
 import { ApiClientError } from "../../services/apiClient";
@@ -13,6 +14,7 @@ import "../expenses/ExpensesPage.scss";
 export function RefundsPage() {
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
+  const gymTimezone = profile?.current_gym?.timezone ?? "Asia/Kolkata";
   const canView = usePermission("refunds.view");
   const canRecord = usePermission("refunds.record");
   const canVoid = usePermission("refunds.void");
@@ -126,7 +128,7 @@ export function RefundsPage() {
       <p className="expenses__intro">
         Cash returned to members. Distinct from payment reversals. Does not reopen dues.
       </p>
-      {error && <p className="expenses__error">{error}</p>}
+      {error && <p className="expenses__error" role="alert">{error}</p>}
 
       {canRecord && (
         <form className="expenses__form" onSubmit={onSubmit}>
@@ -189,7 +191,7 @@ export function RefundsPage() {
           <tbody>
             {items.map((item) => (
               <tr key={item.id}>
-                <td>{item.refunded_at ?? "—"}</td>
+                <td>{item.refunded_at ? formatDateInZone(item.refunded_at, gymTimezone) : "—"}</td>
                 <td>₹{item.amount}</td>
                 <td>{item.status}</td>
                 <td>{item.reason}</td>

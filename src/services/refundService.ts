@@ -30,7 +30,7 @@ export async function recordRefund(
 ) {
   return apiRequest<MembershipRefund>(`/api/v1/gyms/${gymId}/membership-refunds/`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -41,7 +41,7 @@ export async function voidRefund(
 ) {
   return apiRequest<MembershipRefund>(
     `/api/v1/gyms/${gymId}/membership-refunds/${refundId}/void`,
-    { method: "POST", body: JSON.stringify(payload) },
+    { method: "POST", body: payload },
   );
 }
 

@@ -21,7 +21,7 @@ export async function createProduct(
 ) {
   return apiRequest<Product>(`/api/v1/gyms/${gymId}/products/`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -39,7 +39,7 @@ export async function updateProduct(
 ) {
   return apiRequest<Product>(`/api/v1/gyms/${gymId}/products/${productId}`, {
     method: "PATCH",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -73,7 +73,7 @@ export async function recordPurchase(
 ) {
   return apiRequest<ProductPurchase>(`/api/v1/gyms/${gymId}/product-purchases/`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -84,7 +84,7 @@ export async function voidPurchase(
 ) {
   return apiRequest<ProductPurchase>(
     `/api/v1/gyms/${gymId}/product-purchases/${purchaseId}/void`,
-    { method: "POST", body: JSON.stringify(payload) },
+    { method: "POST", body: payload },
   );
 }
 
@@ -99,7 +99,7 @@ export async function reassignPurchase(
 ) {
   return apiRequest<ProductPurchase>(
     `/api/v1/gyms/${gymId}/product-purchases/${purchaseId}/reassign-product`,
-    { method: "POST", body: JSON.stringify(payload) },
+    { method: "POST", body: payload },
   );
 }
 
@@ -132,7 +132,7 @@ export async function recordSale(
 ) {
   return apiRequest<ProductSale>(`/api/v1/gyms/${gymId}/product-sales/`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -143,7 +143,7 @@ export async function voidSale(
 ) {
   return apiRequest<ProductSale>(`/api/v1/gyms/${gymId}/product-sales/${saleId}/void`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -174,7 +174,7 @@ export async function recordStockAdjustment(
 ) {
   return apiRequest<StockAdjustment>(`/api/v1/gyms/${gymId}/stock-adjustments/`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -185,6 +185,6 @@ export async function cancelStockAdjustment(
 ) {
   return apiRequest<StockAdjustment>(
     `/api/v1/gyms/${gymId}/stock-adjustments/${adjustmentId}/cancel`,
-    { method: "POST", body: JSON.stringify(payload) },
+    { method: "POST", body: payload },
   );
 }

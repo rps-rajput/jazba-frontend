@@ -107,7 +107,7 @@ export function SaleFormPage() {
       </p>
       <h2>Record sale</h2>
       <p className="inventory__intro">Fully paid only. Stock must be available.</p>
-      {error && <p className="inventory__error">{error}</p>}
+      {error && <p className="inventory__error" role="alert">{error}</p>}
       <form className="inventory__form" onSubmit={onSubmit}>
         <label className="inventory__field">
           <span>Product</span>

@@ -97,7 +97,7 @@ export function StockAdjustFormPage() {
         Decreases only (damage, expiry, missing, count shortage). To restore units, cancel an
         earlier adjustment. New stock is a purchase.
       </p>
-      {error && <p className="inventory__error">{error}</p>}
+      {error && <p className="inventory__error" role="alert">{error}</p>}
       <form className="inventory__form" onSubmit={onSubmit}>
         <label className="inventory__field">
           <span>Product</span>

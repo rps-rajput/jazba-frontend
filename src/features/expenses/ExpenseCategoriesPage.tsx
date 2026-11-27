@@ -120,7 +120,7 @@ export function ExpenseCategoriesPage() {
       </p>
       <h2>Expense categories</h2>
       <p className="expenses__intro">Add or rename categories. Deletion is not allowed.</p>
-      {error && <p className="expenses__error">{error}</p>}
+      {error && <p className="expenses__error" role="alert">{error}</p>}
       <form className="expenses__form" onSubmit={onCreate}>
         <label className="expenses__field">
           <span>New category</span>

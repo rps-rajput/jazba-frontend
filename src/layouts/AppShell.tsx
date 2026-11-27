@@ -11,17 +11,21 @@ export function AppShell() {
   const role = profile?.current_gym?.role;
   const isOwner = role === "GYM_OWNER";
   const showGymNav = !onboardingRequired && Boolean(profile?.current_gym);
-  const showExpenses =
-    useModuleEnabled("expenses") && usePermission("expenses.view");
-  const showProducts =
-    useModuleEnabled("inventory") && usePermission("products.view");
-  const showRefunds =
-    useModuleEnabled("expenses") && usePermission("refunds.view");
+  // Hooks must be called unconditionally (no `&&` short-circuit between hook calls).
+  const expensesModuleOn = useModuleEnabled("expenses");
+  const inventoryModuleOn = useModuleEnabled("inventory");
+  const reportsModuleOn = useModuleEnabled("financial_reports");
+  const canViewExpenses = usePermission("expenses.view");
+  const canViewProducts = usePermission("products.view");
+  const canViewRefunds = usePermission("refunds.view");
+  const canViewCashFlow = usePermission("reports.cash_flow.view");
+  const canViewEarnings = usePermission("reports.earnings.view");
+  const canViewValuation = usePermission("reports.inventory_valuation.view");
+  const showExpenses = expensesModuleOn && canViewExpenses;
+  const showProducts = inventoryModuleOn && canViewProducts;
+  const showRefunds = expensesModuleOn && canViewRefunds;
   const showReports =
-    useModuleEnabled("financial_reports") &&
-    (usePermission("reports.cash_flow.view") ||
-      usePermission("reports.earnings.view") ||
-      usePermission("reports.inventory_valuation.view"));
+    reportsModuleOn && (canViewCashFlow || canViewEarnings || canViewValuation);
 
   return (
     <div className="app-shell">

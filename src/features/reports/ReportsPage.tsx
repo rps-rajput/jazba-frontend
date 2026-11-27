@@ -17,22 +17,17 @@ import type {
   ProductProfitReport,
 } from "../../types/reports";
 
+import { localDateInZone, monthStartInZone } from "../../lib/gymTime";
+
 import "./ReportsPage.scss";
 
 type TabKey = "cash-flow" | "earnings" | "inventory";
-
-function monthStartIso(d = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-}
-
-function todayIso(d = new Date()): string {
-  return d.toISOString().slice(0, 10);
-}
 
 export function ReportsPage() {
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
   const currency = profile?.current_gym?.currency_code ?? "INR";
+  const gymTimezone = profile?.current_gym?.timezone ?? "Asia/Kolkata";
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get("tab");
   const canCash = usePermission("reports.cash_flow.view");
@@ -57,9 +52,9 @@ export function ReportsPage() {
     availableTabs[0]?.key ??
     "cash-flow";
 
-  const [from, setFrom] = useState(monthStartIso());
-  const [to, setTo] = useState(todayIso());
-  const [asOf, setAsOf] = useState(todayIso());
+  const [from, setFrom] = useState(() => monthStartInZone(gymTimezone));
+  const [to, setTo] = useState(() => localDateInZone(gymTimezone));
+  const [asOf, setAsOf] = useState(() => localDateInZone(gymTimezone));
   const [showProductProfit, setShowProductProfit] = useState(false);
   const [cashFlow, setCashFlow] = useState<CashFlowReport | null>(null);
   const [earnings, setEarnings] = useState<EarningsReport | null>(null);
@@ -68,8 +63,18 @@ export function ReportsPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const needsRange = activeTab === "cash-flow" || activeTab === "earnings";
+  const rangeError = !needsRange
+    ? null
+    : !from || !to
+      ? "Choose both a From and a To date."
+      : to < from
+        ? "The To date cannot be before the From date."
+        : null;
+
   useEffect(() => {
     if (!gymId || !reportsModuleOn || availableTabs.length === 0) return;
+    if (rangeError) return;
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -122,6 +127,7 @@ export function ReportsPage() {
     to,
     asOf,
     showProductProfit,
+    rangeError,
   ]);
 
   if (!gymId) {
@@ -194,10 +200,19 @@ export function ReportsPage() {
         </div>
       )}
 
-      {error && <p className="reports__error">{error}</p>}
-      {loading && <p className="reports__muted">Loading report…</p>}
+      {rangeError && (
+        <p className="reports__error" role="alert">
+          {rangeError}
+        </p>
+      )}
+      {!rangeError && error && (
+        <p className="reports__error" role="alert">
+          {error}
+        </p>
+      )}
+      {!rangeError && loading && <p className="reports__muted">Loading report…</p>}
 
-      {!loading && activeTab === "cash-flow" && cashFlow && (
+      {!rangeError && !loading && !error && activeTab === "cash-flow" && cashFlow && (
         <>
           <div className="reports__totals">
             <div className="reports__total">
@@ -265,7 +280,7 @@ export function ReportsPage() {
         </>
       )}
 
-      {!loading && activeTab === "earnings" && earnings && (
+      {!rangeError && !loading && !error && activeTab === "earnings" && earnings && (
         <>
           <div className="reports__totals">
             <div className="reports__total">
@@ -384,7 +399,7 @@ export function ReportsPage() {
         </>
       )}
 
-      {!loading && activeTab === "inventory" && valuation && (
+      {!loading && !error && activeTab === "inventory" && valuation && (
         <>
           <p className="reports__intro">{valuation.label}</p>
           <div className="reports__totals">

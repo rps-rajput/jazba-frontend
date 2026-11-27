@@ -60,7 +60,7 @@ export function ProductFormPage() {
         <Link to="/products">← Products</Link>
       </p>
       <h2>Add product</h2>
-      {error && <p className="inventory__error">{error}</p>}
+      {error && <p className="inventory__error" role="alert">{error}</p>}
       <form className="inventory__form" onSubmit={onSubmit}>
         <label className="inventory__field">
           <span>Name</span>

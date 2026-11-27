@@ -10,6 +10,11 @@ export function localDateInZone(timeZone: string, instant: Date = new Date()): s
   }).format(instant);
 }
 
+/** First day of the current month (YYYY-MM-DD) in the given IANA timezone. */
+export function monthStartInZone(timeZone: string, instant: Date = new Date()): string {
+  return `${localDateInZone(timeZone, instant).slice(0, 8)}01`;
+}
+
 export function shiftForInstant(isoOrDate: string | Date, timeZone: string): AttendanceShift {
   const date = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
   const parts = new Intl.DateTimeFormat("en-US", {

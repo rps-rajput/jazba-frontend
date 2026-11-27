@@ -116,18 +116,30 @@ export function ProductDetailPage() {
     if (!gymId || !canCorrect) return;
     const options = allProducts
       .filter((item) => item.id !== purchase.product_id)
-      .map((item) => `${item.name} (${item.id.slice(0, 8)})`)
+      .map((item) => `${item.name} [${item.id.slice(0, 8)}]`)
       .join("\n");
     const target = window.prompt(
-      `Wrong product? Enter replacement product id.\n\n${options}`,
+      `Wrong product? Enter the replacement product id (the short code in brackets is enough).\n\n${options}`,
     );
     if (target === null || !target.trim()) return;
+    const typed = target.trim().toLowerCase();
+    const candidates = allProducts.filter(
+      (item) =>
+        item.id !== purchase.product_id &&
+        (item.id.toLowerCase() === typed ||
+          (typed.length >= 6 && item.id.toLowerCase().startsWith(typed))),
+    );
+    if (candidates.length !== 1) {
+      setError("Replacement product not recognised. Enter the short code shown in the list.");
+      return;
+    }
+    const replacementId = candidates[0].id;
     const reason = window.prompt("Reason for reassign?");
     if (reason === null || !reason.trim()) return;
     setError(null);
     try {
       await reassignPurchase(gymId, purchase.id, {
-        replacement_product_id: target.trim(),
+        replacement_product_id: replacementId,
         reason: reason.trim(),
         idempotency_key: crypto.randomUUID(),
       });
@@ -198,7 +210,7 @@ export function ProductDetailPage() {
   if (!product) {
     return (
       <section className="inventory">
-        <p className="inventory__error">{error ?? "Product not found."}</p>
+        <p className="inventory__error" role="alert">{error ?? "Product not found."}</p>
         <Link to="/products">← Products</Link>
       </section>
     );
@@ -230,7 +242,7 @@ export function ProductDetailPage() {
           )}
         </div>
       </div>
-      {error && <p className="inventory__error">{error}</p>}
+      {error && <p className="inventory__error" role="alert">{error}</p>}
       <table className="inventory__table">
         <tbody>
           <tr>

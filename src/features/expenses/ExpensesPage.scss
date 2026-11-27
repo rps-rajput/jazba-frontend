@@ -116,3 +116,10 @@
 .expenses__status.is-voided {
   color: var(--jazba-color-danger);
 }
+
+@media (max-width: 640px) {
+  .expenses__table {
+    display: block;
+    overflow-x: auto;
+  }
+}

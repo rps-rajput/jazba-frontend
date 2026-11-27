@@ -18,15 +18,9 @@ import type { AttendanceMetrics } from "../../types/attendance";
 import type { MemberMetrics, PaymentMetrics } from "../../types/metrics";
 import type { MembershipFilter } from "../../types/members";
 
+import { localDateInZone, monthStartInZone } from "../../lib/gymTime";
+
 import "./DashboardPage.scss";
-
-function monthStartIso(d = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-}
-
-function todayIso(d = new Date()): string {
-  return d.toISOString().slice(0, 10);
-}
 
 type MetricCard = {
   key: keyof MemberMetrics;
@@ -59,6 +53,7 @@ export function DashboardPage() {
   const { profile, isPlatformAdmin } = useAuth();
   const gym = profile?.current_gym;
   const gymId = gym?.id;
+  const gymTimezone = gym?.timezone;
   const reportsOn = useModuleEnabled("financial_reports");
   const inventoryOn = useModuleEnabled("inventory");
   const expensesOn = useModuleEnabled("expenses");
@@ -89,8 +84,9 @@ export function DashboardPage() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    const from = monthStartIso();
-    const to = todayIso();
+    const timezone = gymTimezone ?? "Asia/Kolkata";
+    const from = monthStartInZone(timezone);
+    const to = localDateInZone(timezone);
     const tasks: Array<Promise<unknown>> = [
       fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal),
       fetchPaymentMetrics(gymId, controller.signal),
@@ -190,7 +186,7 @@ export function DashboardPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [gymId, canCash, canEarnings, canInventory]);
+  }, [gymId, gymTimezone, canCash, canEarnings, canInventory]);
 
   if (isPlatformAdmin && !gymId) {
     return <Navigate to="/platform" replace />;

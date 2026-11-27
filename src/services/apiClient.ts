@@ -33,6 +33,22 @@ type RequestOptions = {
   signal?: AbortSignal;
 };
 
+/** Summarise FastAPI/Pydantic validation details as "field: reason; …" (max 3). */
+function validationFieldMessages(details: unknown[]): string {
+  const parts: string[] = [];
+  for (const item of details) {
+    if (!item || typeof item !== "object") continue;
+    const { loc, msg } = item as { loc?: unknown; msg?: unknown };
+    if (typeof msg !== "string") continue;
+    const field = Array.isArray(loc)
+      ? loc.filter((part) => part !== "body" && part !== "query").join(".")
+      : "";
+    parts.push(field ? `${field}: ${msg}` : msg);
+    if (parts.length === 3) break;
+  }
+  return parts.join("; ");
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiSuccess<T>> {
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -59,11 +75,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (!response.ok) {
     const errorBody = payload as ApiErrorBody | null;
+    const details = errorBody?.error?.details ?? [];
+    let message = errorBody?.error?.message ?? `Request failed with status ${response.status}`;
+    if (errorBody?.error?.code === "VALIDATION_ERROR") {
+      const fieldMessages = validationFieldMessages(details);
+      if (fieldMessages) message = `${message} ${fieldMessages}`;
+    }
     throw new ApiClientError(
       response.status,
       errorBody?.error?.code ?? "HTTP_ERROR",
-      errorBody?.error?.message ?? `Request failed with status ${response.status}`,
-      errorBody?.error?.details ?? [],
+      message,
+      details,
     );
   }
 

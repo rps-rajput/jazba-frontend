@@ -175,7 +175,7 @@ export function ExpenseDetailPage() {
   if (!expense) {
     return (
       <section className="expenses">
-        <p className="expenses__error">{error ?? "Expense not found."}</p>
+        <p className="expenses__error" role="alert">{error ?? "Expense not found."}</p>
         <Link to="/expenses">← Expenses</Link>
       </section>
     );
@@ -189,7 +189,7 @@ export function ExpenseDetailPage() {
         <Link to="/expenses">← Expenses</Link>
       </p>
       <h2>{expense.title}</h2>
-      {error && <p className="expenses__error">{error}</p>}
+      {error && <p className="expenses__error" role="alert">{error}</p>}
       <p>
         <span className={`expenses__status${expense.status === "voided" ? " is-voided" : ""}`}>
           {expense.status}
