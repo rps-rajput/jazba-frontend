@@ -1,5 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
+import { AttendancePage } from "../features/attendance/AttendancePage";
+import { AttendanceQrPage } from "../features/attendance/AttendanceQrPage";
+import { AttendanceReportsPage } from "../features/attendance/AttendanceReportsPage";
+import { PublicCheckInPage } from "../features/attendance/PublicCheckInPage";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { LogoutPage } from "../features/auth/LogoutPage";
@@ -21,11 +25,16 @@ import { PlanFormPage } from "../features/plans/PlanFormPage";
 import { PlansPage } from "../features/plans/PlansPage";
 import { AppShell } from "../layouts/AppShell";
 import { AuthShell } from "../layouts/AuthShell";
+import { PublicShell } from "../layouts/PublicShell";
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route element={<PublicShell />}>
+          <Route path="/check-in/:token" element={<PublicCheckInPage />} />
+        </Route>
+
         <Route element={<RequireGuest />}>
           <Route element={<AuthShell />}>
             <Route path="/login" element={<LoginPage />} />
@@ -47,6 +56,9 @@ export function AppRouter() {
             <Route path="/members/new" element={<MemberCreatePage />} />
             <Route path="/members/:memberId" element={<MemberDetailPage />} />
             <Route path="/members/:memberId/enroll" element={<MemberEnrollPage />} />
+            <Route path="/attendance" element={<AttendancePage />} />
+            <Route path="/attendance/reports" element={<AttendanceReportsPage />} />
+            <Route path="/attendance/qr" element={<AttendanceQrPage />} />
             <Route path="/payments/dues" element={<DuesPage />} />
             <Route path="/payments/history" element={<PaymentsHistoryPage />} />
             <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />

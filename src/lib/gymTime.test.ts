@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  createServerOffsetClock,
+  formatTimeInZone,
+  isWithinManualBackdateWindow,
+  shiftForInstant,
+} from "./gymTime";
+
+describe("gymTime", () => {
+  it("formats times in Asia/Kolkata and America/New_York", () => {
+    const utc = "2026-11-26T06:30:00.000Z"; // 12:00 IST, 01:30 EST
+    expect(formatTimeInZone(utc, "Asia/Kolkata")).toMatch(/12:00/);
+    expect(formatTimeInZone(utc, "America/New_York")).toMatch(/1:30/);
+  });
+
+  it("classifies morning before noon and evening from noon", () => {
+    // 11:59 IST = 06:29 UTC
+    expect(shiftForInstant("2026-11-26T06:29:00.000Z", "Asia/Kolkata")).toBe("morning");
+    // 12:00 IST = 06:30 UTC
+    expect(shiftForInstant("2026-11-26T06:30:00.000Z", "Asia/Kolkata")).toBe("evening");
+  });
+
+  it("rolls the local date across midnight", () => {
+    // 23:59 IST Nov 25 = 18:29 UTC Nov 25
+    const late = formatTimeInZone("2026-11-25T18:29:00.000Z", "Asia/Kolkata", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    // 00:00 IST Nov 26 = 18:30 UTC Nov 25
+    const early = formatTimeInZone("2026-11-25T18:30:00.000Z", "Asia/Kolkata", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    expect(late).not.toEqual(early);
+  });
+
+  it("uses server offset so a wrong device clock still tracks server time", () => {
+    const serverTime = "2026-11-26T06:00:00.000Z";
+    const wrongDeviceAtSync = Date.parse("2020-01-01T00:00:00.000Z");
+    const clock = createServerOffsetClock(serverTime, wrongDeviceAtSync);
+    const oneMinuteLaterOnDevice = wrongDeviceAtSync + 60_000;
+    expect(clock.now(oneMinuteLaterOnDevice).toISOString()).toBe("2026-11-26T06:01:00.000Z");
+  });
+
+  it("rejects future and older-than-7-day punched_at values", () => {
+    const now = new Date("2026-11-26T12:00:00.000Z");
+    expect(
+      isWithinManualBackdateWindow(new Date("2026-11-26T12:05:00.000Z"), now).ok,
+    ).toBe(false);
+    expect(
+      isWithinManualBackdateWindow(new Date("2026-11-19T11:58:00.000Z"), now).ok,
+    ).toBe(false);
+    expect(
+      isWithinManualBackdateWindow(new Date("2026-11-20T12:00:00.000Z"), now).ok,
+    ).toBe(true);
+  });
+});

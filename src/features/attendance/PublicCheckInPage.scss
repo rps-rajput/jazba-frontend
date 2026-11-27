@@ -1,0 +1,93 @@
+.public-checkin {
+  background: rgba(22, 40, 32, 0.92);
+  border: 1px solid rgba(62, 207, 142, 0.18);
+  border-radius: var(--jazba-radius);
+  padding: var(--jazba-space-4);
+}
+
+.public-checkin--center {
+  text-align: center;
+}
+
+.public-checkin__gym h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.public-checkin__gym p {
+  margin: var(--jazba-space-1) 0 0;
+  color: var(--jazba-color-muted);
+}
+
+.public-checkin__clock {
+  margin: var(--jazba-space-4) 0;
+  text-align: center;
+}
+
+.public-checkin__clock-time {
+  margin: 0;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.public-checkin__clock-shift {
+  margin: var(--jazba-space-1) 0 0;
+  color: var(--jazba-color-muted);
+  font-size: 0.9rem;
+}
+
+.public-checkin__field {
+  display: grid;
+  gap: var(--jazba-space-1);
+  margin-bottom: var(--jazba-space-3);
+}
+
+.public-checkin__field label {
+  font-size: 0.85rem;
+  color: var(--jazba-color-muted);
+}
+
+.public-checkin__field input,
+.public-checkin__field select {
+  width: 100%;
+  border: 1px solid rgba(167, 185, 176, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 28, 23, 0.85);
+  color: var(--jazba-color-text);
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+}
+
+.public-checkin__field input:focus,
+.public-checkin__field select:focus {
+  outline: 2px solid rgba(62, 207, 142, 0.45);
+  border-color: var(--jazba-color-accent);
+}
+
+.public-checkin__submit {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: var(--jazba-color-accent);
+  color: #062016;
+  font-weight: 650;
+  padding: 0.75rem 1rem;
+  margin-top: var(--jazba-space-2);
+}
+
+.public-checkin__submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.public-checkin__error {
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-color-danger);
+  font-size: 0.9rem;
+}
+
+.public-checkin__success {
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-color-accent);
+  font-size: 0.9rem;
+}

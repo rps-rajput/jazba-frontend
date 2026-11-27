@@ -3,7 +3,12 @@ import { Link } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
 import { ApiClientError } from "../../services/apiClient";
-import { fetchMemberMetrics, fetchPaymentMetrics } from "../../services/metricsService";
+import {
+  fetchAttendanceMetrics,
+  fetchMemberMetrics,
+  fetchPaymentMetrics,
+} from "../../services/metricsService";
+import type { AttendanceMetrics } from "../../types/attendance";
 import type { MemberMetrics, PaymentMetrics } from "../../types/metrics";
 import type { MembershipFilter } from "../../types/members";
 
@@ -42,6 +47,7 @@ export function DashboardPage() {
   const gymId = gym?.id;
   const [metrics, setMetrics] = useState<MemberMetrics | null>(null);
   const [paymentMetrics, setPaymentMetrics] = useState<PaymentMetrics | null>(null);
+  const [attendanceMetrics, setAttendanceMetrics] = useState<AttendanceMetrics | null>(null);
   const [loading, setLoading] = useState(Boolean(gymId));
   const [error, setError] = useState<string | null>(null);
 
@@ -56,8 +62,9 @@ export function DashboardPage() {
     Promise.allSettled([
       fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal),
       fetchPaymentMetrics(gymId, controller.signal),
+      fetchAttendanceMetrics(gymId, {}, controller.signal),
     ])
-      .then(([memberResult, paymentResult]) => {
+      .then(([memberResult, paymentResult, attendanceResult]) => {
         if (controller.signal.aborted) return;
         const errors: string[] = [];
         if (memberResult.status === "fulfilled") {
@@ -84,6 +91,18 @@ export function DashboardPage() {
                 : "Unable to load payment metrics.",
           );
         }
+        if (attendanceResult.status === "fulfilled") {
+          setAttendanceMetrics(attendanceResult.value.data);
+        } else {
+          const err = attendanceResult.reason;
+          errors.push(
+            err instanceof ApiClientError
+              ? err.message
+              : err instanceof Error
+                ? err.message
+                : "Unable to load attendance metrics.",
+          );
+        }
         setError(errors.length ? errors.join(" ") : null);
       })
       .finally(() => {
@@ -102,6 +121,33 @@ export function DashboardPage() {
 
       {error && <p className="dashboard__error">{error}</p>}
       {loading && <p className="dashboard__muted">Loading metrics…</p>}
+
+      {!loading && attendanceMetrics && (
+        <div className="dashboard__metrics">
+          <Link className="dashboard__metric" to="/attendance">
+            <span className="dashboard__metric-label">Visitors today</span>
+            <span className="dashboard__metric-value">
+              {attendanceMetrics.distinct_visitors}
+            </span>
+          </Link>
+          <Link className="dashboard__metric" to="/attendance">
+            <span className="dashboard__metric-label">Currently inside</span>
+            <span className="dashboard__metric-value">
+              {attendanceMetrics.currently_inside}
+            </span>
+          </Link>
+          <Link className="dashboard__metric" to="/attendance">
+            <span className="dashboard__metric-label">Punches today</span>
+            <span className="dashboard__metric-value">{attendanceMetrics.total_punches}</span>
+          </Link>
+          <Link className="dashboard__metric" to="/attendance/reports">
+            <span className="dashboard__metric-label">Current shift</span>
+            <span className="dashboard__metric-value">
+              {attendanceMetrics.current_shift ?? "—"}
+            </span>
+          </Link>
+        </div>
+      )}
 
       {!loading && paymentMetrics && (
         <div className="dashboard__metrics">
@@ -178,8 +224,9 @@ export function DashboardPage() {
       </dl>
 
       <p className="dashboard__note">
-        Open <Link to="/payments/dues">Dues</Link>, <Link to="/payments/history">Payment history</Link>,{" "}
-        <Link to="/members">Members</Link>, or <Link to="/plans">Plans</Link>.
+        Open <Link to="/attendance">Attendance</Link>, <Link to="/payments/dues">Dues</Link>,{" "}
+        <Link to="/payments/history">Payment history</Link>, <Link to="/members">Members</Link>, or{" "}
+        <Link to="/plans">Plans</Link>.
       </p>
     </section>
   );

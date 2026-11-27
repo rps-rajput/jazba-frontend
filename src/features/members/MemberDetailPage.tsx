@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
+import { formatTimeInZone } from "../../lib/gymTime";
 import { ApiClientError } from "../../services/apiClient";
+import { listMemberAttendance } from "../../services/attendanceService";
 import {
   activateMember,
   deactivateMember,
@@ -13,6 +15,7 @@ import {
   recordPayment,
   reversePayment,
 } from "../../services/paymentService";
+import type { AttendanceRecord, MemberAttendanceSummary } from "../../types/attendance";
 import type { DuplicatePhoneWarning, Member, MembershipSummary } from "../../types/members";
 import type { Payment, PaymentMethod } from "../../types/payments";
 import { PAYMENT_METHODS } from "../../types/payments";
@@ -31,6 +34,7 @@ export function MemberDetailPage() {
   const { memberId } = useParams<{ memberId: string }>();
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
+  const timeZone = profile?.current_gym?.timezone ?? "Asia/Kolkata";
   const isOwner = profile?.current_gym?.role === "GYM_OWNER";
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,6 +46,10 @@ export function MemberDetailPage() {
 
   const [member, setMember] = useState<Member | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [attendanceItems, setAttendanceItems] = useState<AttendanceRecord[]>([]);
+  const [attendanceSummary, setAttendanceSummary] = useState<MemberAttendanceSummary | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +86,21 @@ export function MemberDetailPage() {
             ? err.message
             : "Unable to load payment history.",
       );
+    }
+    try {
+      const attendanceResponse = await listMemberAttendance(
+        gymId,
+        memberId,
+        { pageSize: 10 },
+        signal,
+      );
+      if (signal?.aborted) return;
+      setAttendanceItems(attendanceResponse.data.items);
+      setAttendanceSummary(attendanceResponse.meta.summary ?? null);
+    } catch {
+      if (signal?.aborted) return;
+      setAttendanceItems([]);
+      setAttendanceSummary(null);
     }
   }
 
@@ -375,6 +398,63 @@ export function MemberDetailPage() {
               </form>
             </div>
           )}
+
+          <div className="members__panel">
+            <h3>Attendance</h3>
+            {attendanceSummary ? (
+              <dl className="members__grid">
+                <div>
+                  <dt>Last visit</dt>
+                  <dd>{attendanceSummary.last_visit_date ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>Visits last 30 days</dt>
+                  <dd>{attendanceSummary.visits_last_30}</dd>
+                </div>
+                <div>
+                  <dt>Visit days last 30</dt>
+                  <dd>{attendanceSummary.visit_days_last_30}</dd>
+                </div>
+                <div>
+                  <dt>Total visit days</dt>
+                  <dd>{attendanceSummary.total_visit_days}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="members__empty">No attendance summary yet.</p>
+            )}
+            {attendanceItems.length === 0 ? (
+              <p className="members__empty">No recent punches.</p>
+            ) : (
+              <table className="members__table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Shift</th>
+                    <th>Type</th>
+                    <th>Time</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {attendanceItems.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.attendance_date}</td>
+                      <td>{row.shift}</td>
+                      <td>{String(row.attendance_type).toUpperCase()}</td>
+                      <td>{formatTimeInZone(row.punched_at, timeZone)}</td>
+                      <td>{row.source}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p>
+              <Link className="members__link" to="/attendance">
+                Open attendance
+              </Link>
+            </p>
+          </div>
 
           <div className="members__panel">
             <h3>Payment history</h3>
