@@ -1,0 +1,118 @@
+.expenses {
+  padding: var(--jazba-space-4);
+  border-radius: var(--jazba-radius);
+  background: rgba(22, 40, 32, 0.92);
+  border: 1px solid rgba(62, 207, 142, 0.18);
+}
+
+.expenses h2 {
+  margin: 0 0 var(--jazba-space-2);
+}
+
+.expenses__intro {
+  margin: 0 0 var(--jazba-space-4);
+  color: var(--jazba-color-muted);
+  line-height: 1.5;
+}
+
+.expenses__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-3);
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: var(--jazba-space-4);
+}
+
+.expenses__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-3);
+  align-items: end;
+}
+
+.expenses__field {
+  display: grid;
+  gap: var(--jazba-space-1);
+}
+
+.expenses__field label {
+  font-size: 0.85rem;
+  color: var(--jazba-color-muted);
+}
+
+.expenses__field input,
+.expenses__field select,
+.expenses__field textarea {
+  border: 1px solid rgba(167, 185, 176, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 28, 23, 0.85);
+  color: var(--jazba-color-text);
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+}
+
+.expenses__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-2);
+}
+
+.expenses__error {
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-color-danger);
+}
+
+.expenses__muted,
+.expenses__empty {
+  margin: 0;
+  color: var(--jazba-color-muted);
+}
+
+.expenses__total {
+  margin: 0 0 var(--jazba-space-3);
+  font-weight: 600;
+}
+
+.expenses__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.expenses__table th,
+.expenses__table td {
+  padding: 0.7rem 0.55rem;
+  border-bottom: 1px solid rgba(167, 185, 176, 0.16);
+  text-align: left;
+  vertical-align: top;
+}
+
+.expenses__table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--jazba-color-muted);
+}
+
+.expenses__form {
+  display: grid;
+  gap: var(--jazba-space-3);
+  max-width: 36rem;
+}
+
+.expenses__hint {
+  margin: 0;
+  color: var(--jazba-color-muted);
+  font-size: 0.9rem;
+}
+
+.expenses__status {
+  display: inline-block;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.expenses__status.is-voided {
+  color: var(--jazba-color-danger);
+}

@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 
 import { useAuth } from "../features/auth/useAuth";
+import { useModuleEnabled, usePermission } from "../features/auth/usePermission";
 
 import "./AppShell.scss";
 
@@ -10,6 +11,8 @@ export function AppShell() {
   const role = profile?.current_gym?.role;
   const isOwner = role === "GYM_OWNER";
   const showGymNav = !onboardingRequired && Boolean(profile?.current_gym);
+  const showExpenses =
+    useModuleEnabled("expenses") && usePermission("expenses.view");
 
   return (
     <div className="app-shell">
@@ -68,6 +71,14 @@ export function AppShell() {
               >
                 Payments
               </NavLink>
+              {showExpenses && (
+                <NavLink
+                  to="/expenses"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Expenses
+                </NavLink>
+              )}
               {isOwner && (
                 <NavLink
                   to="/settings/staff"

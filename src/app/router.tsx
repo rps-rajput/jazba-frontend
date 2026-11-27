@@ -14,6 +14,10 @@ import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { SignupPage } from "../features/auth/SignupPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { FoundationStatusPage } from "../features/dashboard/FoundationStatusPage";
+import { ExpenseCategoriesPage } from "../features/expenses/ExpenseCategoriesPage";
+import { ExpenseDetailPage } from "../features/expenses/ExpenseDetailPage";
+import { ExpenseFormPage } from "../features/expenses/ExpenseFormPage";
+import { ExpensesListPage } from "../features/expenses/ExpensesListPage";
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
 import { MemberCreatePage } from "../features/members/MemberCreatePage";
 import { MemberDetailPage } from "../features/members/MemberDetailPage";
@@ -66,6 +70,10 @@ export function AppRouter() {
             <Route path="/payments/dues" element={<DuesPage />} />
             <Route path="/payments/history" element={<PaymentsHistoryPage />} />
             <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />
+            <Route path="/expenses" element={<ExpensesListPage />} />
+            <Route path="/expenses/new" element={<ExpenseFormPage />} />
+            <Route path="/expenses/categories" element={<ExpenseCategoriesPage />} />
+            <Route path="/expenses/:expenseId" element={<ExpenseDetailPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:planId" element={<PlanFormPage />} />
