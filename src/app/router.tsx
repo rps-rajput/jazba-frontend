@@ -4,6 +4,7 @@ import { AttendancePage } from "../features/attendance/AttendancePage";
 import { AttendanceQrPage } from "../features/attendance/AttendanceQrPage";
 import { AttendanceReportsPage } from "../features/attendance/AttendanceReportsPage";
 import { PublicCheckInPage } from "../features/attendance/PublicCheckInPage";
+import { AcceptInvitePage } from "../features/auth/AcceptInvitePage";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { LogoutPage } from "../features/auth/LogoutPage";
@@ -13,7 +14,19 @@ import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { SignupPage } from "../features/auth/SignupPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { FoundationStatusPage } from "../features/dashboard/FoundationStatusPage";
+import { ExpenseCategoriesPage } from "../features/expenses/ExpenseCategoriesPage";
+import { ExpenseDetailPage } from "../features/expenses/ExpenseDetailPage";
+import { ExpenseFormPage } from "../features/expenses/ExpenseFormPage";
+import { ExpensesListPage } from "../features/expenses/ExpensesListPage";
+import { ProductDetailPage } from "../features/inventory/ProductDetailPage";
+import { ProductFormPage } from "../features/inventory/ProductFormPage";
+import { ProductsListPage } from "../features/inventory/ProductsListPage";
+import { PurchaseFormPage } from "../features/inventory/PurchaseFormPage";
+import { SaleFormPage } from "../features/inventory/SaleFormPage";
+import { StockAdjustFormPage } from "../features/inventory/StockAdjustFormPage";
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
+import { RefundsPage } from "../features/refunds/RefundsPage";
+import { ReportsPage } from "../features/reports/ReportsPage";
 import { MemberCreatePage } from "../features/members/MemberCreatePage";
 import { MemberDetailPage } from "../features/members/MemberDetailPage";
 import { MemberEnrollPage } from "../features/members/MemberEnrollPage";
@@ -23,6 +36,8 @@ import { PaymentsHistoryPage } from "../features/payments/PaymentsHistoryPage";
 import { ReceiptPage } from "../features/payments/ReceiptPage";
 import { PlanFormPage } from "../features/plans/PlanFormPage";
 import { PlansPage } from "../features/plans/PlansPage";
+import { PlatformModulesPage } from "../features/settings/PlatformModulesPage";
+import { StaffSettingsPage } from "../features/settings/StaffSettingsPage";
 import { AppShell } from "../layouts/AppShell";
 import { AuthShell } from "../layouts/AuthShell";
 import { PublicShell } from "../layouts/PublicShell";
@@ -45,6 +60,7 @@ export function AppRouter() {
 
         <Route element={<AuthShell />}>
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/accept-invite" element={<AcceptInvitePage />} />
           <Route path="/logout" element={<LogoutPage />} />
         </Route>
 
@@ -62,9 +78,23 @@ export function AppRouter() {
             <Route path="/payments/dues" element={<DuesPage />} />
             <Route path="/payments/history" element={<PaymentsHistoryPage />} />
             <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />
+            <Route path="/refunds" element={<RefundsPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/expenses" element={<ExpensesListPage />} />
+            <Route path="/expenses/new" element={<ExpenseFormPage />} />
+            <Route path="/expenses/categories" element={<ExpenseCategoriesPage />} />
+            <Route path="/expenses/:expenseId" element={<ExpenseDetailPage />} />
+            <Route path="/products" element={<ProductsListPage />} />
+            <Route path="/products/new" element={<ProductFormPage />} />
+            <Route path="/products/purchases/new" element={<PurchaseFormPage />} />
+            <Route path="/products/sales/new" element={<SaleFormPage />} />
+            <Route path="/products/adjustments/new" element={<StockAdjustFormPage />} />
+            <Route path="/products/:productId" element={<ProductDetailPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:planId" element={<PlanFormPage />} />
+            <Route path="/settings/staff" element={<StaffSettingsPage />} />
+            <Route path="/platform" element={<PlatformModulesPage />} />
             <Route path="/system" element={<FoundationStatusPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

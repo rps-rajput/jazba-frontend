@@ -58,3 +58,14 @@ describe("gymTime", () => {
     ).toBe(true);
   });
 });
+
+describe("monthStartInZone", () => {
+  it("uses the gym-local calendar, not UTC", async () => {
+    const { monthStartInZone, localDateInZone } = await import("./gymTime");
+    // 2026-11-30 19:00 UTC is already 2026-12-01 00:30 in Asia/Kolkata.
+    const instant = new Date("2026-11-30T19:00:00Z");
+    expect(localDateInZone("Asia/Kolkata", instant)).toBe("2026-12-01");
+    expect(monthStartInZone("Asia/Kolkata", instant)).toBe("2026-12-01");
+    expect(monthStartInZone("UTC", instant)).toBe("2026-11-01");
+  });
+});

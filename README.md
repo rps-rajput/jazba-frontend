@@ -69,8 +69,11 @@ Trim spaces around values. Never add the service-role key or database credential
 
 In Supabase Dashboard → **Authentication → URL Configuration**, allow:
 
-- Site URL: `http://127.0.0.1:5173`
-- Redirect URLs: `http://127.0.0.1:5173/**` (or at least `/reset-password` and `/login`)
+- Site URL: `http://127.0.0.1:5173` (not `http://localhost:3000` — that is the Supabase default and breaks invite/reset emails)
+- Redirect URLs:
+  - `http://127.0.0.1:5173/**`
+  - `http://localhost:5173/**`
+  - at least `/accept-invite`, `/reset-password`, `/login`
 
 ## Run
 
