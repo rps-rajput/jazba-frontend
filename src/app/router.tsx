@@ -23,6 +23,7 @@ import { ProductFormPage } from "../features/inventory/ProductFormPage";
 import { ProductsListPage } from "../features/inventory/ProductsListPage";
 import { PurchaseFormPage } from "../features/inventory/PurchaseFormPage";
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
+import { RefundsPage } from "../features/refunds/RefundsPage";
 import { MemberCreatePage } from "../features/members/MemberCreatePage";
 import { MemberDetailPage } from "../features/members/MemberDetailPage";
 import { MemberEnrollPage } from "../features/members/MemberEnrollPage";
@@ -74,6 +75,7 @@ export function AppRouter() {
             <Route path="/payments/dues" element={<DuesPage />} />
             <Route path="/payments/history" element={<PaymentsHistoryPage />} />
             <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />
+            <Route path="/refunds" element={<RefundsPage />} />
             <Route path="/expenses" element={<ExpensesListPage />} />
             <Route path="/expenses/new" element={<ExpenseFormPage />} />
             <Route path="/expenses/categories" element={<ExpenseCategoriesPage />} />

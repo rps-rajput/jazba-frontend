@@ -15,6 +15,8 @@ export function AppShell() {
     useModuleEnabled("expenses") && usePermission("expenses.view");
   const showProducts =
     useModuleEnabled("inventory") && usePermission("products.view");
+  const showRefunds =
+    useModuleEnabled("expenses") && usePermission("refunds.view");
 
   return (
     <div className="app-shell">
@@ -79,6 +81,14 @@ export function AppShell() {
                   className={({ isActive }) => (isActive ? "is-active" : undefined)}
                 >
                   Expenses
+                </NavLink>
+              )}
+              {showRefunds && (
+                <NavLink
+                  to="/refunds"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Refunds
                 </NavLink>
               )}
               {showProducts && (
