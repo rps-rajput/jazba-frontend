@@ -5,9 +5,11 @@ import { useAuth } from "../features/auth/useAuth";
 import "./AppShell.scss";
 
 export function AppShell() {
-  const { profile, status, onboardingRequired } = useAuth();
+  const { profile, status, onboardingRequired, isPlatformAdmin } = useAuth();
   const gymName = profile?.current_gym?.name;
   const role = profile?.current_gym?.role;
+  const isOwner = role === "GYM_OWNER";
+  const showGymNav = !onboardingRequired && Boolean(profile?.current_gym);
 
   return (
     <div className="app-shell">
@@ -35,41 +37,61 @@ export function AppShell() {
         </div>
       </header>
 
-      {!onboardingRequired && (
+      {(showGymNav || isPlatformAdmin) && (
         <nav className="app-shell__nav" aria-label="Primary">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? "is-active" : undefined)}>
-            Dashboard
-          </NavLink>
-          <NavLink
-            to="/members"
-            className={({ isActive }) => (isActive ? "is-active" : undefined)}
-          >
-            Members
-          </NavLink>
-          <NavLink
-            to="/attendance"
-            className={({ isActive }) => (isActive ? "is-active" : undefined)}
-          >
-            Attendance
-          </NavLink>
-          <NavLink
-            to="/plans"
-            className={({ isActive }) => (isActive ? "is-active" : undefined)}
-          >
-            Plans
-          </NavLink>
-          <NavLink
-            to="/payments/dues"
-            className={({ isActive }) => (isActive ? "is-active" : undefined)}
-          >
-            Payments
-          </NavLink>
-          <NavLink
-            to="/system"
-            className={({ isActive }) => (isActive ? "is-active" : undefined)}
-          >
-            System
-          </NavLink>
+          {showGymNav && (
+            <>
+              <NavLink to="/" end className={({ isActive }) => (isActive ? "is-active" : undefined)}>
+                Dashboard
+              </NavLink>
+              <NavLink
+                to="/members"
+                className={({ isActive }) => (isActive ? "is-active" : undefined)}
+              >
+                Members
+              </NavLink>
+              <NavLink
+                to="/attendance"
+                className={({ isActive }) => (isActive ? "is-active" : undefined)}
+              >
+                Attendance
+              </NavLink>
+              <NavLink
+                to="/plans"
+                className={({ isActive }) => (isActive ? "is-active" : undefined)}
+              >
+                Plans
+              </NavLink>
+              <NavLink
+                to="/payments/dues"
+                className={({ isActive }) => (isActive ? "is-active" : undefined)}
+              >
+                Payments
+              </NavLink>
+              {isOwner && (
+                <NavLink
+                  to="/settings/staff"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Staff
+                </NavLink>
+              )}
+              <NavLink
+                to="/system"
+                className={({ isActive }) => (isActive ? "is-active" : undefined)}
+              >
+                System
+              </NavLink>
+            </>
+          )}
+          {isPlatformAdmin && (
+            <NavLink
+              to="/platform"
+              className={({ isActive }) => (isActive ? "is-active" : undefined)}
+            >
+              Platform
+            </NavLink>
+          )}
         </nav>
       )}
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
 import { ApiClientError } from "../../services/apiClient";
@@ -42,7 +42,7 @@ const METRIC_CARDS: MetricCard[] = [
 ];
 
 export function DashboardPage() {
-  const { profile } = useAuth();
+  const { profile, isPlatformAdmin } = useAuth();
   const gym = profile?.current_gym;
   const gymId = gym?.id;
   const [metrics, setMetrics] = useState<MemberMetrics | null>(null);
@@ -110,6 +110,10 @@ export function DashboardPage() {
       });
     return () => controller.abort();
   }, [gymId]);
+
+  if (isPlatformAdmin && !gymId) {
+    return <Navigate to="/platform" replace />;
+  }
 
   return (
     <section className="dashboard">

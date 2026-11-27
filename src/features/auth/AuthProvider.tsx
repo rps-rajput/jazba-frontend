@@ -9,9 +9,13 @@ import type { AuthProfile } from "../../types/auth";
 
 import { AuthContext, type AuthStatus } from "./authContext";
 import {
+  clearInviteAcceptFlag,
   clearPasswordRecoveryFlag,
+  hasInviteAcceptFlag,
   hasPasswordRecoveryFlag,
+  isInviteRedirectUrl,
   isRecoveryRedirectUrl,
+  markInviteAccept,
   markPasswordRecovery,
 } from "./recovery";
 
@@ -53,6 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [passwordRecovery, setPasswordRecovery] = useState(
     () => hasPasswordRecoveryFlag() || isRecoveryRedirectUrl(),
   );
+  const [inviteAccept, setInviteAccept] = useState(
+    () => hasInviteAcceptFlag() || isInviteRedirectUrl(),
+  );
   const preferBootstrapRef = useRef(false);
   const profileRequestId = useRef(0);
 
@@ -66,6 +73,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearPasswordRecovery = useCallback(() => {
     clearPasswordRecoveryFlag();
     setPasswordRecovery(false);
+  }, []);
+
+  const beginInviteAccept = useCallback(() => {
+    markInviteAccept();
+    setInviteAccept(true);
+  }, []);
+
+  const clearInviteAccept = useCallback(() => {
+    clearInviteAcceptFlag();
+    setInviteAccept(false);
   }, []);
 
   const syncProfile = useCallback(async (nextSession: Session | null, preferBootstrap: boolean) => {
@@ -118,6 +135,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isRecoveryRedirectUrl()) {
       beginPasswordRecovery();
     }
+    if (isInviteRedirectUrl()) {
+      beginInviteAccept();
+    }
 
     client.auth
       .getSession()
@@ -145,6 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === "SIGNED_OUT") {
         preferBootstrapRef.current = false;
         clearPasswordRecovery();
+        clearInviteAccept();
         void syncProfile(null, false);
         return;
       }
@@ -159,7 +180,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       subscription.unsubscribe();
     };
-  }, [beginPasswordRecovery, clearPasswordRecovery, isConfigured, syncProfile]);
+  }, [
+    beginInviteAccept,
+    beginPasswordRecovery,
+    clearInviteAccept,
+    clearPasswordRecovery,
+    isConfigured,
+    syncProfile,
+  ]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const client = getSupabaseClient();
@@ -251,12 +279,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accessToken: session?.access_token ?? null,
       onboardingRequired: profile?.onboarding_required ?? true,
       passwordRecovery,
+      inviteAccept,
       isConfigured,
+      isPlatformAdmin: profile?.is_platform_admin ?? false,
+      modules: profile?.modules ?? {},
+      permissions: profile?.permissions ?? [],
       signIn,
       signUp,
       resetPassword,
       updatePassword,
       clearPasswordRecovery,
+      clearInviteAccept,
       signOut,
       refreshProfile,
     }),
@@ -266,7 +299,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       error,
       passwordRecovery,
+      inviteAccept,
       isConfigured,
+      clearInviteAccept,
       signIn,
       signUp,
       resetPassword,

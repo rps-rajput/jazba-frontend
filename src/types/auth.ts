@@ -34,4 +34,6 @@ export type AuthProfile = {
   current_gym: AuthCurrentGym | null;
   onboarding_required: boolean;
   is_platform_admin: boolean;
+  modules?: Record<string, boolean>;
+  permissions?: string[];
 };

@@ -4,6 +4,7 @@ import { AttendancePage } from "../features/attendance/AttendancePage";
 import { AttendanceQrPage } from "../features/attendance/AttendanceQrPage";
 import { AttendanceReportsPage } from "../features/attendance/AttendanceReportsPage";
 import { PublicCheckInPage } from "../features/attendance/PublicCheckInPage";
+import { AcceptInvitePage } from "../features/auth/AcceptInvitePage";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { LogoutPage } from "../features/auth/LogoutPage";
@@ -23,6 +24,8 @@ import { PaymentsHistoryPage } from "../features/payments/PaymentsHistoryPage";
 import { ReceiptPage } from "../features/payments/ReceiptPage";
 import { PlanFormPage } from "../features/plans/PlanFormPage";
 import { PlansPage } from "../features/plans/PlansPage";
+import { PlatformModulesPage } from "../features/settings/PlatformModulesPage";
+import { StaffSettingsPage } from "../features/settings/StaffSettingsPage";
 import { AppShell } from "../layouts/AppShell";
 import { AuthShell } from "../layouts/AuthShell";
 import { PublicShell } from "../layouts/PublicShell";
@@ -45,6 +48,7 @@ export function AppRouter() {
 
         <Route element={<AuthShell />}>
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/accept-invite" element={<AcceptInvitePage />} />
           <Route path="/logout" element={<LogoutPage />} />
         </Route>
 
@@ -65,6 +69,8 @@ export function AppRouter() {
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:planId" element={<PlanFormPage />} />
+            <Route path="/settings/staff" element={<StaffSettingsPage />} />
+            <Route path="/platform" element={<PlatformModulesPage />} />
             <Route path="/system" element={<FoundationStatusPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
