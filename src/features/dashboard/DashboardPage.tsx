@@ -2,17 +2,31 @@ import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
+import { useModuleEnabled, usePermission } from "../auth/usePermission";
 import { ApiClientError } from "../../services/apiClient";
 import {
   fetchAttendanceMetrics,
   fetchMemberMetrics,
   fetchPaymentMetrics,
 } from "../../services/metricsService";
+import {
+  fetchCashFlowReport,
+  fetchEarningsReport,
+  fetchInventoryValuationReport,
+} from "../../services/reportsService";
 import type { AttendanceMetrics } from "../../types/attendance";
 import type { MemberMetrics, PaymentMetrics } from "../../types/metrics";
 import type { MembershipFilter } from "../../types/members";
 
 import "./DashboardPage.scss";
+
+function monthStartIso(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+function todayIso(d = new Date()): string {
+  return d.toISOString().slice(0, 10);
+}
 
 type MetricCard = {
   key: keyof MemberMetrics;
@@ -45,9 +59,25 @@ export function DashboardPage() {
   const { profile, isPlatformAdmin } = useAuth();
   const gym = profile?.current_gym;
   const gymId = gym?.id;
+  const reportsOn = useModuleEnabled("financial_reports");
+  const inventoryOn = useModuleEnabled("inventory");
+  const expensesOn = useModuleEnabled("expenses");
+  const cashPerm = usePermission("reports.cash_flow.view");
+  const earningsPerm = usePermission("reports.earnings.view");
+  const inventoryValuationPerm = usePermission("reports.inventory_valuation.view");
+  const costsPerm = usePermission("inventory.costs.view");
+  const expensesPerm = usePermission("expenses.view");
+  const canCash = reportsOn && cashPerm;
+  const canEarnings = reportsOn && earningsPerm;
+  const canInventory =
+    reportsOn && inventoryOn && inventoryValuationPerm && costsPerm;
+  const canExpenses = expensesOn && expensesPerm;
   const [metrics, setMetrics] = useState<MemberMetrics | null>(null);
   const [paymentMetrics, setPaymentMetrics] = useState<PaymentMetrics | null>(null);
   const [attendanceMetrics, setAttendanceMetrics] = useState<AttendanceMetrics | null>(null);
+  const [netCash, setNetCash] = useState<string | null>(null);
+  const [surplus, setSurplus] = useState<string | null>(null);
+  const [stockValue, setStockValue] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(gymId));
   const [error, setError] = useState<string | null>(null);
 
@@ -59,16 +89,29 @@ export function DashboardPage() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    Promise.allSettled([
+    const from = monthStartIso();
+    const to = todayIso();
+    const tasks: Array<Promise<unknown>> = [
       fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal),
       fetchPaymentMetrics(gymId, controller.signal),
       fetchAttendanceMetrics(gymId, {}, controller.signal),
-    ])
-      .then(([memberResult, paymentResult, attendanceResult]) => {
+    ];
+    if (canCash) {
+      tasks.push(fetchCashFlowReport(gymId, { from, to }, controller.signal));
+    }
+    if (canEarnings) {
+      tasks.push(fetchEarningsReport(gymId, { from, to }, controller.signal));
+    }
+    if (canInventory) {
+      tasks.push(fetchInventoryValuationReport(gymId, controller.signal));
+    }
+    Promise.allSettled(tasks)
+      .then((results) => {
         if (controller.signal.aborted) return;
         const errors: string[] = [];
+        const [memberResult, paymentResult, attendanceResult, ...reportResults] = results;
         if (memberResult.status === "fulfilled") {
-          setMetrics(memberResult.value.data);
+          setMetrics((memberResult.value as { data: MemberMetrics }).data);
         } else {
           const err = memberResult.reason;
           errors.push(
@@ -80,7 +123,7 @@ export function DashboardPage() {
           );
         }
         if (paymentResult.status === "fulfilled") {
-          setPaymentMetrics(paymentResult.value.data);
+          setPaymentMetrics((paymentResult.value as { data: PaymentMetrics }).data);
         } else {
           const err = paymentResult.reason;
           errors.push(
@@ -92,7 +135,7 @@ export function DashboardPage() {
           );
         }
         if (attendanceResult.status === "fulfilled") {
-          setAttendanceMetrics(attendanceResult.value.data);
+          setAttendanceMetrics((attendanceResult.value as { data: AttendanceMetrics }).data);
         } else {
           const err = attendanceResult.reason;
           errors.push(
@@ -103,13 +146,51 @@ export function DashboardPage() {
                 : "Unable to load attendance metrics.",
           );
         }
+
+        let reportIndex = 0;
+        if (canCash) {
+          const result = reportResults[reportIndex++];
+          if (result?.status === "fulfilled") {
+            setNetCash(
+              (result.value as { data: { totals: { net_cash: string } } }).data.totals
+                .net_cash,
+            );
+          } else {
+            setNetCash(null);
+          }
+        }
+        if (canEarnings) {
+          const result = reportResults[reportIndex++];
+          if (result?.status === "fulfilled") {
+            setSurplus(
+              (
+                result.value as {
+                  data: { totals: { estimated_operating_surplus: string } };
+                }
+              ).data.totals.estimated_operating_surplus,
+            );
+          } else {
+            setSurplus(null);
+          }
+        }
+        if (canInventory) {
+          const result = reportResults[reportIndex++];
+          if (result?.status === "fulfilled") {
+            setStockValue(
+              (result.value as { data: { totals: { stock_value: string } } }).data.totals
+                .stock_value,
+            );
+          } else {
+            setStockValue(null);
+          }
+        }
         setError(errors.length ? errors.join(" ") : null);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [gymId]);
+  }, [gymId, canCash, canEarnings, canInventory]);
 
   if (isPlatformAdmin && !gymId) {
     return <Navigate to="/platform" replace />;
@@ -182,6 +263,41 @@ export function DashboardPage() {
         </div>
       )}
 
+      {!loading && (canCash || canEarnings || canInventory || canExpenses) && (
+        <div className="dashboard__metrics">
+          {canCash && netCash != null && (
+            <Link className="dashboard__metric" to="/reports?tab=cash-flow">
+              <span className="dashboard__metric-label">Net cash (MTD)</span>
+              <span className="dashboard__metric-value">
+                {gym?.currency_code ?? "INR"} {netCash}
+              </span>
+            </Link>
+          )}
+          {canEarnings && surplus != null && (
+            <Link className="dashboard__metric" to="/reports?tab=earnings">
+              <span className="dashboard__metric-label">Est. operating surplus (MTD)</span>
+              <span className="dashboard__metric-value">
+                {gym?.currency_code ?? "INR"} {surplus}
+              </span>
+            </Link>
+          )}
+          {canInventory && stockValue != null && (
+            <Link className="dashboard__metric" to="/reports?tab=inventory">
+              <span className="dashboard__metric-label">Inventory value (now)</span>
+              <span className="dashboard__metric-value">
+                {gym?.currency_code ?? "INR"} {stockValue}
+              </span>
+            </Link>
+          )}
+          {canExpenses && (
+            <Link className="dashboard__metric" to="/expenses">
+              <span className="dashboard__metric-label">Expenses</span>
+              <span className="dashboard__metric-value">Open</span>
+            </Link>
+          )}
+        </div>
+      )}
+
       {!loading && metrics && (
         <div className="dashboard__metrics">
           {METRIC_CARDS.map((card) => {
@@ -229,8 +345,8 @@ export function DashboardPage() {
 
       <p className="dashboard__note">
         Open <Link to="/attendance">Attendance</Link>, <Link to="/payments/dues">Dues</Link>,{" "}
-        <Link to="/payments/history">Payment history</Link>, <Link to="/members">Members</Link>, or{" "}
-        <Link to="/plans">Plans</Link>.
+        <Link to="/payments/history">Payment history</Link>, <Link to="/members">Members</Link>,{" "}
+        <Link to="/reports">Reports</Link>, or <Link to="/plans">Plans</Link>.
       </p>
     </section>
   );
