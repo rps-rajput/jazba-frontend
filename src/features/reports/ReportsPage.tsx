@@ -284,9 +284,16 @@ export function ReportsPage() {
         <>
           <div className="reports__totals">
             <div className="reports__total">
-              <span className="reports__total-label">Estimated Operating Surplus</span>
+              <span className="reports__total-label">
+                {earnings.surplus_partial
+                  ? "Partial operating surplus"
+                  : "Estimated Operating Surplus"}
+              </span>
               <span className="reports__total-value">
-                {currency} {earnings.totals.estimated_operating_surplus}
+                {currency}{" "}
+                {earnings.surplus_partial
+                  ? (earnings.totals.partial_operating_surplus ?? "—")
+                  : (earnings.totals.estimated_operating_surplus ?? "—")}
               </span>
             </div>
             <div className="reports__total">
@@ -329,13 +336,20 @@ export function ReportsPage() {
                   <td>{row.sale_cogs ?? "—"}</td>
                   <td>{row.operating_expenses}</td>
                   <td>{row.stock_loss ?? "—"}</td>
-                  <td>{row.estimated_operating_surplus}</td>
+                  <td>
+                    {earnings.surplus_partial
+                      ? (row.partial_operating_surplus ?? "—")
+                      : (row.estimated_operating_surplus ?? "—")}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="reports__note">
-            As of {earnings.as_of}. Costs included: {earnings.costs_included ? "yes" : "no"}.
+            As of {earnings.as_of}. Costs included: {earnings.costs_included ? "yes" : "no"}
+            {earnings.surplus_partial
+              ? ". Full estimated surplus withheld without inventory cost access."
+              : "."}
           </p>
           <ul className="reports__notes">
             {earnings.notes.map((note) => (

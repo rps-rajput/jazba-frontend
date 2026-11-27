@@ -32,6 +32,7 @@ export type EarningsReport = {
   to: string;
   as_of: string;
   costs_included?: boolean;
+  surplus_partial?: boolean;
   timezone: string;
   currency_code: string;
   totals: {
@@ -43,7 +44,8 @@ export type EarningsReport = {
     operating_expenses: string;
     stock_loss?: string;
     cogs_adjustments?: string;
-    estimated_operating_surplus: string;
+    estimated_operating_surplus: string | null;
+    partial_operating_surplus?: string | null;
   };
   months: Array<{
     month: string;
@@ -57,7 +59,8 @@ export type EarningsReport = {
     operating_expenses: string;
     stock_loss?: string;
     cogs_adjustments?: string;
-    estimated_operating_surplus: string;
+    estimated_operating_surplus: string | null;
+    partial_operating_surplus?: string | null;
   }>;
   notes: string[];
 };

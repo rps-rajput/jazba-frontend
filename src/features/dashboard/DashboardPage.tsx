@@ -158,13 +158,24 @@ export function DashboardPage() {
         if (canEarnings) {
           const result = reportResults[reportIndex++];
           if (result?.status === "fulfilled") {
-            setSurplus(
-              (
+            {
+              const totals = (
                 result.value as {
-                  data: { totals: { estimated_operating_surplus: string } };
+                  data: {
+                    surplus_partial?: boolean;
+                    totals: {
+                      estimated_operating_surplus: string | null;
+                      partial_operating_surplus?: string | null;
+                    };
+                  };
                 }
-              ).data.totals.estimated_operating_surplus,
-            );
+              ).data;
+              setSurplus(
+                totals.surplus_partial
+                  ? (totals.totals.partial_operating_surplus ?? null)
+                  : totals.totals.estimated_operating_surplus,
+              );
+            }
           } else {
             setSurplus(null);
           }
