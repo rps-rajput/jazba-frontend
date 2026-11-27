@@ -5,13 +5,22 @@ import { useAuth } from "../auth/useAuth";
 import { usePermission } from "../auth/usePermission";
 import { ApiClientError } from "../../services/apiClient";
 import {
+  cancelStockAdjustment,
   getProduct,
   listPurchases,
+  listSales,
+  listStockAdjustments,
+  listProducts,
   reassignPurchase,
   voidPurchase,
+  voidSale,
 } from "../../services/inventoryService";
-import type { Product, ProductPurchase } from "../../types/inventory";
-import { listProducts } from "../../services/inventoryService";
+import type {
+  Product,
+  ProductPurchase,
+  ProductSale,
+  StockAdjustment,
+} from "../../types/inventory";
 
 import "./InventoryPage.scss";
 
@@ -20,8 +29,14 @@ export function ProductDetailPage() {
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
   const canCorrect = usePermission("purchases.correct");
+  const canVoidSale = usePermission("sales.void");
+  const canCancelAdjust = usePermission("stock.adjustment_cancel");
+  const canRecordSale = usePermission("sales.record");
+  const canAdjust = usePermission("stock.adjust");
   const [product, setProduct] = useState<Product | null>(null);
   const [purchases, setPurchases] = useState<ProductPurchase[]>([]);
+  const [sales, setSales] = useState<ProductSale[]>([]);
+  const [adjustments, setAdjustments] = useState<StockAdjustment[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,12 +46,24 @@ export function ProductDetailPage() {
     return Promise.all([
       getProduct(gymId, productId, signal),
       listPurchases(gymId, { productId }, signal),
+      listSales(gymId, { productId }, signal),
+      listStockAdjustments(gymId, { productId }, signal),
       listProducts(gymId, signal),
-    ]).then(([productResponse, purchasesResponse, productsResponse]) => {
-      setProduct(productResponse.data);
-      setPurchases(purchasesResponse.data.items);
-      setAllProducts(productsResponse.data.items);
-    });
+    ]).then(
+      ([
+        productResponse,
+        purchasesResponse,
+        salesResponse,
+        adjustmentsResponse,
+        productsResponse,
+      ]) => {
+        setProduct(productResponse.data);
+        setPurchases(purchasesResponse.data.items);
+        setSales(salesResponse.data.items);
+        setAdjustments(adjustmentsResponse.data.items);
+        setAllProducts(productsResponse.data.items);
+      },
+    );
   }
 
   useEffect(() => {
@@ -116,6 +143,50 @@ export function ProductDetailPage() {
     }
   }
 
+  async function onVoidSale(sale: ProductSale) {
+    if (!gymId || !canVoidSale) return;
+    const reason = window.prompt("Reason to void this sale?");
+    if (reason === null || !reason.trim()) return;
+    setError(null);
+    try {
+      await voidSale(gymId, sale.id, {
+        reason: reason.trim(),
+        idempotency_key: crypto.randomUUID(),
+      });
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Unable to void sale.",
+      );
+    }
+  }
+
+  async function onCancelAdjustment(row: StockAdjustment) {
+    if (!gymId || !canCancelAdjust) return;
+    const reason = window.prompt("Reason to cancel this stock adjustment?");
+    if (reason === null || !reason.trim()) return;
+    setError(null);
+    try {
+      await cancelStockAdjustment(gymId, row.id, {
+        reason: reason.trim(),
+        idempotency_key: crypto.randomUUID(),
+      });
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Unable to cancel adjustment.",
+      );
+    }
+  }
+
   if (loading) {
     return (
       <section className="inventory">
@@ -138,7 +209,27 @@ export function ProductDetailPage() {
       <p>
         <Link to="/products">← Products</Link>
       </p>
-      <h2>{product.name}</h2>
+      <div className="inventory__toolbar">
+        <h2>{product.name}</h2>
+        <div className="inventory__actions">
+          {canRecordSale && (
+            <Link
+              className="button button--ghost"
+              to={`/products/sales/new?productId=${product.id}`}
+            >
+              Record sale
+            </Link>
+          )}
+          {canAdjust && (
+            <Link
+              className="button button--ghost"
+              to={`/products/adjustments/new?productId=${product.id}`}
+            >
+              Decrease stock
+            </Link>
+          )}
+        </div>
+      </div>
       {error && <p className="inventory__error">{error}</p>}
       <table className="inventory__table">
         <tbody>
@@ -200,6 +291,87 @@ export function ProductDetailPage() {
                         Wrong product
                       </button>
                     </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h3>Sales</h3>
+      {sales.length === 0 ? (
+        <p className="inventory__empty">No sales for this product.</p>
+      ) : (
+        <table className="inventory__table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Qty</th>
+              <th>Revenue</th>
+              <th>COGS</th>
+              <th>Status</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {sales.map((item) => (
+              <tr key={item.id}>
+                <td>{item.sale_date}</td>
+                <td>{item.quantity}</td>
+                <td>₹{item.revenue_amount}</td>
+                <td>{item.cost_amount != null ? `₹${item.cost_amount}` : "—"}</td>
+                <td>{item.status}</td>
+                <td>
+                  {item.status === "recorded" && canVoidSale && (
+                    <button
+                      type="button"
+                      className="button button--ghost"
+                      onClick={() => onVoidSale(item)}
+                    >
+                      Void
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h3>Stock adjustments</h3>
+      {adjustments.length === 0 ? (
+        <p className="inventory__empty">No stock adjustments for this product.</p>
+      ) : (
+        <table className="inventory__table">
+          <thead>
+            <tr>
+              <th>Qty</th>
+              <th>Reason</th>
+              <th>Cost</th>
+              <th>Status</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {adjustments.map((item) => (
+              <tr key={item.id}>
+                <td>{item.quantity}</td>
+                <td>
+                  {item.reason_code}
+                  {item.remark ? ` — ${item.remark}` : ""}
+                </td>
+                <td>{item.cost_amount != null ? `₹${item.cost_amount}` : "—"}</td>
+                <td>{item.status}</td>
+                <td>
+                  {item.status === "active" && canCancelAdjust && (
+                    <button
+                      type="button"
+                      className="button button--ghost"
+                      onClick={() => onCancelAdjustment(item)}
+                    >
+                      Cancel
+                    </button>
                   )}
                 </td>
               </tr>

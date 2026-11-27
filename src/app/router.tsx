@@ -22,6 +22,8 @@ import { ProductDetailPage } from "../features/inventory/ProductDetailPage";
 import { ProductFormPage } from "../features/inventory/ProductFormPage";
 import { ProductsListPage } from "../features/inventory/ProductsListPage";
 import { PurchaseFormPage } from "../features/inventory/PurchaseFormPage";
+import { SaleFormPage } from "../features/inventory/SaleFormPage";
+import { StockAdjustFormPage } from "../features/inventory/StockAdjustFormPage";
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
 import { RefundsPage } from "../features/refunds/RefundsPage";
 import { MemberCreatePage } from "../features/members/MemberCreatePage";
@@ -83,6 +85,8 @@ export function AppRouter() {
             <Route path="/products" element={<ProductsListPage />} />
             <Route path="/products/new" element={<ProductFormPage />} />
             <Route path="/products/purchases/new" element={<PurchaseFormPage />} />
+            <Route path="/products/sales/new" element={<SaleFormPage />} />
+            <Route path="/products/adjustments/new" element={<StockAdjustFormPage />} />
             <Route path="/products/:productId" element={<ProductDetailPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/plans/new" element={<PlanFormPage />} />

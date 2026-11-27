@@ -15,6 +15,8 @@ export function ProductsListPage() {
   const canView = usePermission("products.view");
   const canManage = usePermission("products.manage");
   const canPurchase = usePermission("purchases.record");
+  const canSale = usePermission("sales.record");
+  const canAdjust = usePermission("stock.adjust");
   const moduleOn = useModuleEnabled("inventory");
   const [items, setItems] = useState<Product[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +78,16 @@ export function ProductsListPage() {
           {canPurchase && (
             <Link className="button button--ghost" to="/products/purchases/new">
               Record purchase
+            </Link>
+          )}
+          {canSale && (
+            <Link className="button button--ghost" to="/products/sales/new">
+              Record sale
+            </Link>
+          )}
+          {canAdjust && (
+            <Link className="button button--ghost" to="/products/adjustments/new">
+              Decrease stock
             </Link>
           )}
           {canManage && (
