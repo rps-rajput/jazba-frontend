@@ -1,0 +1,79 @@
+.inventory {
+  padding: var(--jazba-space-4);
+  border-radius: var(--jazba-radius);
+  background: rgba(22, 40, 32, 0.92);
+  border: 1px solid rgba(62, 207, 142, 0.18);
+}
+
+.inventory h2 {
+  margin: 0 0 var(--jazba-space-2);
+}
+
+.inventory__intro {
+  margin: 0 0 var(--jazba-space-4);
+  color: var(--jazba-color-muted);
+}
+
+.inventory__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-3);
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: var(--jazba-space-4);
+}
+
+.inventory__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-2);
+}
+
+.inventory__field {
+  display: grid;
+  gap: var(--jazba-space-1);
+}
+
+.inventory__field label,
+.inventory__field > span {
+  font-size: 0.85rem;
+  color: var(--jazba-color-muted);
+}
+
+.inventory__field input,
+.inventory__field select,
+.inventory__field textarea {
+  border: 1px solid rgba(167, 185, 176, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 28, 23, 0.85);
+  color: var(--jazba-color-text);
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+}
+
+.inventory__form {
+  display: grid;
+  gap: var(--jazba-space-3);
+  max-width: 36rem;
+}
+
+.inventory__error {
+  color: var(--jazba-color-danger);
+}
+
+.inventory__muted,
+.inventory__empty {
+  color: var(--jazba-color-muted);
+}
+
+.inventory__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.inventory__table th,
+.inventory__table td {
+  padding: 0.7rem 0.55rem;
+  border-bottom: 1px solid rgba(167, 185, 176, 0.16);
+  text-align: left;
+}

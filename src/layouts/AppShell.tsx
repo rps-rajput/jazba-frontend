@@ -13,6 +13,8 @@ export function AppShell() {
   const showGymNav = !onboardingRequired && Boolean(profile?.current_gym);
   const showExpenses =
     useModuleEnabled("expenses") && usePermission("expenses.view");
+  const showProducts =
+    useModuleEnabled("inventory") && usePermission("products.view");
 
   return (
     <div className="app-shell">
@@ -77,6 +79,14 @@ export function AppShell() {
                   className={({ isActive }) => (isActive ? "is-active" : undefined)}
                 >
                   Expenses
+                </NavLink>
+              )}
+              {showProducts && (
+                <NavLink
+                  to="/products"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Products
                 </NavLink>
               )}
               {isOwner && (

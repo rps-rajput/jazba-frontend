@@ -18,6 +18,10 @@ import { ExpenseCategoriesPage } from "../features/expenses/ExpenseCategoriesPag
 import { ExpenseDetailPage } from "../features/expenses/ExpenseDetailPage";
 import { ExpenseFormPage } from "../features/expenses/ExpenseFormPage";
 import { ExpensesListPage } from "../features/expenses/ExpensesListPage";
+import { ProductDetailPage } from "../features/inventory/ProductDetailPage";
+import { ProductFormPage } from "../features/inventory/ProductFormPage";
+import { ProductsListPage } from "../features/inventory/ProductsListPage";
+import { PurchaseFormPage } from "../features/inventory/PurchaseFormPage";
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
 import { MemberCreatePage } from "../features/members/MemberCreatePage";
 import { MemberDetailPage } from "../features/members/MemberDetailPage";
@@ -74,6 +78,10 @@ export function AppRouter() {
             <Route path="/expenses/new" element={<ExpenseFormPage />} />
             <Route path="/expenses/categories" element={<ExpenseCategoriesPage />} />
             <Route path="/expenses/:expenseId" element={<ExpenseDetailPage />} />
+            <Route path="/products" element={<ProductsListPage />} />
+            <Route path="/products/new" element={<ProductFormPage />} />
+            <Route path="/products/purchases/new" element={<PurchaseFormPage />} />
+            <Route path="/products/:productId" element={<ProductDetailPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:planId" element={<PlanFormPage />} />
