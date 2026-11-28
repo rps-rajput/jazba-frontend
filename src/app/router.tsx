@@ -41,6 +41,7 @@ import { PlatformDashboardPage } from "../features/platform/PlatformDashboardPag
 import { PlatformGymDetailPage } from "../features/platform/PlatformGymDetailPage";
 import { PlatformGymsPage } from "../features/platform/PlatformGymsPage";
 import { PlatformLayout } from "../features/platform/PlatformLayout";
+import { PlatformPlansPage } from "../features/platform/PlatformPlansPage";
 import { PlatformSupportPage } from "../features/platform/PlatformSupportPage";
 import { PlatformModulesPage } from "../features/settings/PlatformModulesPage";
 import { StaffSettingsPage } from "../features/settings/StaffSettingsPage";
@@ -105,6 +106,7 @@ export function AppRouter() {
                 <Route index element={<PlatformDashboardPage />} />
                 <Route path="gyms" element={<PlatformGymsPage />} />
                 <Route path="gyms/:gymId" element={<PlatformGymDetailPage />} />
+                <Route path="plans" element={<PlatformPlansPage />} />
                 <Route path="modules" element={<PlatformModulesPage />} />
                 <Route path="support" element={<PlatformSupportPage />} />
               </Route>

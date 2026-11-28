@@ -8,6 +8,7 @@ const fetchPlatformMetrics = vi.fn();
 
 vi.mock("../../services/platformService", () => ({
   fetchPlatformMetrics: (...args: unknown[]) => fetchPlatformMetrics(...args),
+  createPlatformGym: vi.fn(),
 }));
 
 const metrics = {
@@ -52,6 +53,7 @@ describe("PlatformDashboardPage", () => {
     expect(screen.getAllByText("Live active members").length).toBeGreaterThan(0);
     expect(screen.getAllByText("12").length).toBeGreaterThan(0);
     expect(screen.getByText("Alpha Gym")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add gym/i })).toBeInTheDocument();
     expect(screen.queryByText(/MRR/i)).toBeNull();
     expect(screen.queryByText(/churn/i)).toBeNull();
   });

@@ -32,6 +32,7 @@ describe("PlatformLayout", () => {
     expect(screen.getByRole("navigation", { name: "Platform" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Gyms" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Plans & pricing" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Modules" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Support sessions" })).toBeInTheDocument();
     expect(await screen.findByText("dash")).toBeInTheDocument();

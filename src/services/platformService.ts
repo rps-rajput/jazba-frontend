@@ -91,6 +91,30 @@ function withQuery(path: string, params: Record<string, string | number | boolea
   return query ? `${path}?${query}` : path;
 }
 
+export type PlatformGymCreatePayload = {
+  name: string;
+  owner_email: string;
+  owner_full_name?: string;
+  owner_phone?: string;
+  phone?: string;
+  email?: string;
+  address_line?: string;
+  city?: string;
+  state?: string;
+  pin_code?: string;
+  timezone?: string;
+  currency_code?: string;
+  financial_year_start_month?: number;
+  opening_date?: string | null;
+  reason: string;
+};
+
+export type PlatformGymCreateResult = PlatformGym & {
+  owner_membership_status?: string;
+  invite_email_sent?: boolean;
+  invite_email_error?: string;
+};
+
 export async function fetchPlatformGyms(
   options: { q?: string; page?: number; pageSize?: number } = {},
   signal?: AbortSignal,
@@ -103,6 +127,13 @@ export async function fetchPlatformGyms(
     }),
     { method: "GET", signal },
   );
+}
+
+export async function createPlatformGym(payload: PlatformGymCreatePayload) {
+  return apiRequest<PlatformGymCreateResult>("/api/v1/platform/gyms", {
+    method: "POST",
+    body: payload,
+  });
 }
 
 export async function fetchPlatformMetrics(signal?: AbortSignal) {
@@ -170,5 +201,128 @@ export async function listSupportAccess(
 export async function endSupportAccess(grantId: string) {
   return apiRequest<SupportAccessGrant>(`/api/v1/platform/support-access/${grantId}/end`, {
     method: "POST",
+  });
+}
+
+export type SubscriptionPlan = {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  employee_seat_limit: number | null;
+  branch_limit: number | null;
+  onboarding_fee: string | null;
+  created_at: string | null;
+};
+
+export type PricingRule = {
+  id: string;
+  subscription_plan_id: string;
+  name: string;
+  billing_formula: string;
+  included_member_threshold: number;
+  monthly_fixed_price: string;
+  quarterly_fixed_price: string;
+  monthly_additional_member_rate: string;
+  quarterly_additional_member_rate: string;
+  minimum_charge: string | null;
+  effective_from: string;
+  effective_to: string | null;
+  is_active: boolean;
+  version: number;
+  supersedes_rule_id: string | null;
+};
+
+export type GymPricingOverride = {
+  id: string;
+  gym_id: string;
+  subscription_plan_id: string;
+  reason: string;
+  billing_formula: string;
+  included_member_threshold: number;
+  monthly_fixed_price: string;
+  quarterly_fixed_price: string;
+  monthly_additional_member_rate: string;
+  quarterly_additional_member_rate: string;
+  minimum_charge: string | null;
+  effective_from: string;
+  effective_to: string | null;
+  is_active: boolean;
+};
+
+export async function fetchSubscriptionPlans(
+  options: { activeOnly?: boolean } = {},
+  signal?: AbortSignal,
+) {
+  return apiRequest<{ items: SubscriptionPlan[] }>(
+    withQuery("/api/v1/platform/subscription-plans", {
+      active_only: options.activeOnly,
+    }),
+    { method: "GET", signal },
+  );
+}
+
+export async function createSubscriptionPlan(body: {
+  name: string;
+  description?: string;
+  employee_seat_limit?: number | null;
+  branch_limit?: number | null;
+  onboarding_fee?: string | null;
+  is_active?: boolean;
+}) {
+  return apiRequest<SubscriptionPlan>("/api/v1/platform/subscription-plans", {
+    method: "POST",
+    body,
+  });
+}
+
+export async function fetchPricingRules(
+  options: { subscriptionPlanId?: string; activeOnly?: boolean } = {},
+  signal?: AbortSignal,
+) {
+  return apiRequest<{ items: PricingRule[] }>(
+    withQuery("/api/v1/platform/pricing-rules", {
+      subscription_plan_id: options.subscriptionPlanId,
+      active_only: options.activeOnly,
+    }),
+    { method: "GET", signal },
+  );
+}
+
+export async function createPricingRule(body: {
+  subscription_plan_id: string;
+  name: string;
+  included_member_threshold: number;
+  monthly_fixed_price: string;
+  quarterly_fixed_price: string;
+  monthly_additional_member_rate: string;
+  quarterly_additional_member_rate: string;
+  minimum_charge?: string | null;
+  effective_from: string;
+  effective_to?: string | null;
+  supersede_active?: boolean;
+}) {
+  return apiRequest<PricingRule>("/api/v1/platform/pricing-rules", {
+    method: "POST",
+    body,
+  });
+}
+
+export async function createGymPricingOverride(body: {
+  gym_id: string;
+  subscription_plan_id: string;
+  reason: string;
+  included_member_threshold: number;
+  monthly_fixed_price: string;
+  quarterly_fixed_price: string;
+  monthly_additional_member_rate: string;
+  quarterly_additional_member_rate: string;
+  minimum_charge?: string | null;
+  effective_from: string;
+  effective_to?: string | null;
+}) {
+  return apiRequest<GymPricingOverride>("/api/v1/platform/gym-pricing-overrides", {
+    method: "POST",
+    body,
   });
 }

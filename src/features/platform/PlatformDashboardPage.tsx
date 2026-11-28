@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ApiClientError } from "../../services/apiClient";
@@ -6,6 +6,7 @@ import {
   fetchPlatformMetrics,
   type PlatformMetrics,
 } from "../../services/platformService";
+import { PlatformAddGymForm } from "./PlatformAddGymForm";
 import { operationalStatusLabel } from "./platformDisplay";
 
 import "../dashboard/DashboardPage.scss";
@@ -14,17 +15,17 @@ export function PlatformDashboardPage() {
   const [metrics, setMetrics] = useState<PlatformMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAddGym, setShowAddGym] = useState(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const loadMetrics = useCallback((signal?: AbortSignal) => {
     setLoading(true);
-    fetchPlatformMetrics(controller.signal)
+    fetchPlatformMetrics(signal)
       .then((response) => {
         setMetrics(response.data);
         setError(null);
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
+        if (signal?.aborted) return;
         setError(
           err instanceof ApiClientError
             ? err.message
@@ -34,18 +35,43 @@ export function PlatformDashboardPage() {
         );
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!signal?.aborted) setLoading(false);
       });
-    return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadMetrics(controller.signal);
+    return () => controller.abort();
+  }, [loadMetrics]);
 
   return (
     <div>
-      <h3>Dashboard</h3>
-      <p className="platform__muted">
-        Operational gym counts and live active members. Subscription revenue is not available until
-        billing is implemented.
-      </p>
+      <div className="platform__toolbar">
+        <div>
+          <h3>Dashboard</h3>
+          <p className="platform__muted">
+            Operational gym counts and live active members. Subscription revenue is not available
+            until billing is implemented.
+          </p>
+        </div>
+        <button
+          className="platform__button"
+          type="button"
+          onClick={() => setShowAddGym((open) => !open)}
+        >
+          {showAddGym ? "Hide add gym" : "Add gym"}
+        </button>
+      </div>
+
+      {showAddGym && (
+        <PlatformAddGymForm
+          onCreated={() => {
+            loadMetrics();
+          }}
+          onCancel={() => setShowAddGym(false)}
+        />
+      )}
 
       {loading && <p className="platform__muted">Loading metrics…</p>}
       {error && <p className="platform__error">{error}</p>}
