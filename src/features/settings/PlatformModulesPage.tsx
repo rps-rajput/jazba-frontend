@@ -24,11 +24,11 @@ export function PlatformModulesPage() {
       return;
     }
     let cancelled = false;
-    fetchPlatformGyms()
+    fetchPlatformGyms({ pageSize: 100 })
       .then((res) => {
         if (cancelled) return;
-        setGyms(res.data);
-        if (res.data[0]) setSelectedGymId(res.data[0].id);
+        setGyms(res.data.items);
+        if (res.data.items[0]) setSelectedGymId(res.data.items[0].id);
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load gyms.");

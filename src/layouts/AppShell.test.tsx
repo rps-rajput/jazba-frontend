@@ -97,6 +97,20 @@ describe("AppShell navigation", () => {
     expect(screen.queryByRole("link", { name: "Staff" })).toBeNull();
   });
 
+  it("shows Platform navigation for a platform admin", () => {
+    renderShell(
+      ctx("GYM_OWNER", {
+        isPlatformAdmin: true,
+        profile: {
+          ...profile("GYM_OWNER"),
+          is_platform_admin: true,
+          user: { ...profile("GYM_OWNER").user, is_platform_admin: true },
+        },
+      }),
+    );
+    expect(screen.getByRole("link", { name: "Platform" })).toBeTruthy();
+  });
+
   it("hides module links for an owner when the module is disabled, and re-enables on toggle", () => {
     const { rerender } = renderShell(ctx("GYM_OWNER", { modules: { expenses: false } }));
     expect(screen.queryByRole("link", { name: "Expenses" })).toBeNull();

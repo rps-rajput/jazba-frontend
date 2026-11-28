@@ -10,6 +10,7 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { LogoutPage } from "../features/auth/LogoutPage";
 import { RequireAuth } from "../features/auth/RequireAuth";
 import { RequireGuest } from "../features/auth/RequireGuest";
+import { RequirePlatformAdmin } from "../features/auth/RequirePlatformAdmin";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { SignupPage } from "../features/auth/SignupPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
@@ -36,6 +37,11 @@ import { PaymentsHistoryPage } from "../features/payments/PaymentsHistoryPage";
 import { ReceiptPage } from "../features/payments/ReceiptPage";
 import { PlanFormPage } from "../features/plans/PlanFormPage";
 import { PlansPage } from "../features/plans/PlansPage";
+import { PlatformDashboardPage } from "../features/platform/PlatformDashboardPage";
+import { PlatformGymDetailPage } from "../features/platform/PlatformGymDetailPage";
+import { PlatformGymsPage } from "../features/platform/PlatformGymsPage";
+import { PlatformLayout } from "../features/platform/PlatformLayout";
+import { PlatformSupportPage } from "../features/platform/PlatformSupportPage";
 import { PlatformModulesPage } from "../features/settings/PlatformModulesPage";
 import { StaffSettingsPage } from "../features/settings/StaffSettingsPage";
 import { AppShell } from "../layouts/AppShell";
@@ -94,7 +100,15 @@ export function AppRouter() {
             <Route path="/plans/new" element={<PlanFormPage />} />
             <Route path="/plans/:planId" element={<PlanFormPage />} />
             <Route path="/settings/staff" element={<StaffSettingsPage />} />
-            <Route path="/platform" element={<PlatformModulesPage />} />
+            <Route path="/platform" element={<RequirePlatformAdmin />}>
+              <Route element={<PlatformLayout />}>
+                <Route index element={<PlatformDashboardPage />} />
+                <Route path="gyms" element={<PlatformGymsPage />} />
+                <Route path="gyms/:gymId" element={<PlatformGymDetailPage />} />
+                <Route path="modules" element={<PlatformModulesPage />} />
+                <Route path="support" element={<PlatformSupportPage />} />
+              </Route>
+            </Route>
             <Route path="/system" element={<FoundationStatusPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
