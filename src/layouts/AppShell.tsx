@@ -118,6 +118,14 @@ export function AppShell() {
               )}
               {isOwner && (
                 <NavLink
+                  to="/billing"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Billing
+                </NavLink>
+              )}
+              {isOwner && (
+                <NavLink
                   to="/settings/staff"
                   className={({ isActive }) => (isActive ? "is-active" : undefined)}
                 >

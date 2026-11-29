@@ -67,6 +67,7 @@ export function PlatformLayout() {
         </NavLink>
         <NavLink to="/platform/gyms">Gyms</NavLink>
         <NavLink to="/platform/plans">Plans & pricing</NavLink>
+        <NavLink to="/platform/billing">Billing</NavLink>
         <NavLink to="/platform/modules">Modules</NavLink>
         <NavLink to="/platform/support">Support sessions</NavLink>
       </nav>

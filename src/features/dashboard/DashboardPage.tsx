@@ -54,6 +54,7 @@ export function DashboardPage() {
   const gym = profile?.current_gym;
   const gymId = gym?.id;
   const gymTimezone = gym?.timezone;
+  const isOwner = gym?.role === "GYM_OWNER";
   const reportsOn = useModuleEnabled("financial_reports");
   const inventoryOn = useModuleEnabled("inventory");
   const expensesOn = useModuleEnabled("expenses");
@@ -213,6 +214,15 @@ export function DashboardPage() {
 
       {error && <p className="dashboard__error">{error}</p>}
       {loading && <p className="dashboard__muted">Loading metrics…</p>}
+
+      {isOwner && gymId && (
+        <div className="dashboard__metrics">
+          <Link className="dashboard__metric" to="/billing">
+            <span className="dashboard__metric-label">Subscription billing</span>
+            <span className="dashboard__metric-value">View summary</span>
+          </Link>
+        </div>
+      )}
 
       {!loading && attendanceMetrics && (
         <div className="dashboard__metrics">

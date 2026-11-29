@@ -154,6 +154,10 @@ export function PlatformGymDetailPage() {
             </div>
           </dl>
           <p className="platform__note">
+            <Link className="platform__link" to={`/platform/billing/${gym.id}`}>
+              Subscription billing
+            </Link>
+            {" · "}
             <Link className="platform__link" to="/platform/modules">
               Manage modules
             </Link>

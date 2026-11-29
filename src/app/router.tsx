@@ -13,6 +13,8 @@ import { RequireGuest } from "../features/auth/RequireGuest";
 import { RequirePlatformAdmin } from "../features/auth/RequirePlatformAdmin";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { SignupPage } from "../features/auth/SignupPage";
+import { BillingInvoiceDetailPage } from "../features/billing/BillingInvoiceDetailPage";
+import { BillingPage } from "../features/billing/BillingPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { FoundationStatusPage } from "../features/dashboard/FoundationStatusPage";
 import { ExpenseCategoriesPage } from "../features/expenses/ExpenseCategoriesPage";
@@ -37,9 +39,11 @@ import { PaymentsHistoryPage } from "../features/payments/PaymentsHistoryPage";
 import { ReceiptPage } from "../features/payments/ReceiptPage";
 import { PlanFormPage } from "../features/plans/PlanFormPage";
 import { PlansPage } from "../features/plans/PlansPage";
+import { PlatformBillingPage } from "../features/platform/PlatformBillingPage";
 import { PlatformDashboardPage } from "../features/platform/PlatformDashboardPage";
 import { PlatformGymDetailPage } from "../features/platform/PlatformGymDetailPage";
 import { PlatformGymsPage } from "../features/platform/PlatformGymsPage";
+import { PlatformInvoiceDetail } from "../features/platform/PlatformInvoiceDetail";
 import { PlatformLayout } from "../features/platform/PlatformLayout";
 import { PlatformPlansPage } from "../features/platform/PlatformPlansPage";
 import { PlatformSupportPage } from "../features/platform/PlatformSupportPage";
@@ -85,6 +89,8 @@ export function AppRouter() {
             <Route path="/payments/dues" element={<DuesPage />} />
             <Route path="/payments/history" element={<PaymentsHistoryPage />} />
             <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />
+            <Route path="/billing" element={<BillingPage />} />
+            <Route path="/billing/invoices/:invoiceId" element={<BillingInvoiceDetailPage />} />
             <Route path="/refunds" element={<RefundsPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/expenses" element={<ExpensesListPage />} />
@@ -107,6 +113,12 @@ export function AppRouter() {
                 <Route path="gyms" element={<PlatformGymsPage />} />
                 <Route path="gyms/:gymId" element={<PlatformGymDetailPage />} />
                 <Route path="plans" element={<PlatformPlansPage />} />
+                <Route path="billing" element={<PlatformBillingPage />} />
+                <Route path="billing/:gymId" element={<PlatformBillingPage />} />
+                <Route
+                  path="billing/:gymId/invoices/:invoiceId"
+                  element={<PlatformInvoiceDetail />}
+                />
                 <Route path="modules" element={<PlatformModulesPage />} />
                 <Route path="support" element={<PlatformSupportPage />} />
               </Route>

@@ -75,16 +75,16 @@ function renderShell(value: AuthContextValue) {
 describe("AppShell navigation", () => {
   afterEach(() => cleanup());
 
-  it("shows all Phase 3B links and Staff to an owner", () => {
+  it("shows all Phase 3B links, Billing, and Staff to an owner", () => {
     renderShell(ctx("GYM_OWNER"));
-    for (const name of ["Expenses", "Refunds", "Products", "Reports", "Staff"]) {
+    for (const name of ["Expenses", "Refunds", "Products", "Reports", "Billing", "Staff"]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
     }
   });
 
-  it("hides Phase 3B links and Staff from an employee without grants", () => {
+  it("hides Phase 3B links, Billing, and Staff from an employee without grants", () => {
     renderShell(ctx("GYM_EMPLOYEE"));
-    for (const name of ["Expenses", "Refunds", "Products", "Reports", "Staff"]) {
+    for (const name of ["Expenses", "Refunds", "Products", "Reports", "Billing", "Staff"]) {
       expect(screen.queryByRole("link", { name })).toBeNull();
     }
   });
@@ -94,6 +94,7 @@ describe("AppShell navigation", () => {
     expect(screen.getByRole("link", { name: "Expenses" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Reports" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Products" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Billing" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Staff" })).toBeNull();
   });
 

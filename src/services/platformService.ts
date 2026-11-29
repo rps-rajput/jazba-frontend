@@ -361,3 +361,183 @@ export async function createGymPricingOverride(body: {
     body,
   });
 }
+
+/** P4-M3 Super Admin commercial subscription / invoice types. */
+export type PlatformGymSubscription = {
+  id: string;
+  gym_id: string;
+  status: string;
+  subscription_plan_id: string;
+  billing_interval: string;
+  next_subscription_plan_id: string | null;
+  next_billing_interval: string | null;
+  next_assignment_effective_from: string | null;
+  trial_duration_days_applied: number | null;
+  trial_started_at: string | null;
+  trial_ends_at: string | null;
+  current_period_start_date: string | null;
+  current_period_end_date: string | null;
+  started_at: string | null;
+  cancelled_at: string | null;
+  ended_at: string | null;
+  created_at: string | null;
+};
+
+export type PlatformSubscriptionInvoice = {
+  id: string;
+  gym_id: string;
+  gym_subscription_id: string;
+  invoice_number: string;
+  status: string;
+  billing_interval: string;
+  period_start_date: string;
+  period_end_date: string;
+  member_count_basis: string;
+  member_count_value: number;
+  member_count_measured_at: string;
+  member_count_as_of_date: string;
+  pricing_source_type: string;
+  pricing_source_id: string | null;
+  pricing_source_name: string | null;
+  billing_formula: string;
+  included_member_threshold: number;
+  fixed_price_amount: string;
+  additional_member_rate: string;
+  additional_member_count: number;
+  additional_member_charge: string;
+  minimum_charge_amount: string | null;
+  minimum_charge_was_applied: boolean;
+  onboarding_fee_amount: string | null;
+  subtotal_amount: string;
+  total_amount: string;
+  amount_paid_total: string;
+  outstanding_amount: string;
+  currency_code: string;
+  due_date: string;
+  issued_at: string;
+  paid_at: string | null;
+  overdue: boolean;
+  payment_terms: string;
+  issued_by_user_id: string;
+};
+
+export type PlatformSubscriptionPayment = {
+  id: string;
+  invoice_id: string;
+  gym_id: string;
+  gym_subscription_id: string;
+  amount: string;
+  currency_code: string;
+  paid_at: string;
+  reference: string | null;
+  note: string | null;
+  idempotency_key: string;
+  recorded_by_user_id: string;
+  created_at: string | null;
+};
+
+export async function fetchPlatformGymSubscription(gymId: string, signal?: AbortSignal) {
+  return apiRequest<{ subscription: PlatformGymSubscription | null }>(
+    `/api/v1/platform/gyms/${gymId}/subscription`,
+    { method: "GET", signal },
+  );
+}
+
+export async function putPlatformGymSubscription(
+  gymId: string,
+  body: {
+    subscription_plan_id: string;
+    billing_interval: "monthly" | "quarterly" | string;
+    reason: string;
+  },
+) {
+  return apiRequest<{ subscription: PlatformGymSubscription }>(
+    `/api/v1/platform/gyms/${gymId}/subscription`,
+    { method: "PUT", body },
+  );
+}
+
+export async function activatePlatformGymTrial(
+  gymId: string,
+  body: { reason: string; duration_days?: number; idempotency_key?: string },
+) {
+  return apiRequest<{ subscription: PlatformGymSubscription }>(
+    `/api/v1/platform/gyms/${gymId}/subscription/activate-trial`,
+    { method: "POST", body },
+  );
+}
+
+export async function activatePlatformGymPaid(
+  gymId: string,
+  body: { reason: string; idempotency_key?: string },
+) {
+  return apiRequest<{
+    subscription: PlatformGymSubscription;
+    invoice: PlatformSubscriptionInvoice;
+    idempotent_replay: boolean;
+  }>(`/api/v1/platform/gyms/${gymId}/subscription/activate-paid`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function renewPlatformGymSubscription(
+  gymId: string,
+  body: { reason: string; idempotency_key?: string },
+) {
+  return apiRequest<{
+    subscription: PlatformGymSubscription;
+    invoice: PlatformSubscriptionInvoice;
+    idempotent_replay: boolean;
+  }>(`/api/v1/platform/gyms/${gymId}/subscription/renew`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function listPlatformGymInvoices(gymId: string, signal?: AbortSignal) {
+  return apiRequest<{ items: PlatformSubscriptionInvoice[] }>(
+    `/api/v1/platform/gyms/${gymId}/subscription/invoices`,
+    { method: "GET", signal },
+  );
+}
+
+export async function fetchPlatformSubscriptionInvoice(
+  invoiceId: string,
+  signal?: AbortSignal,
+) {
+  return apiRequest<{ invoice: PlatformSubscriptionInvoice }>(
+    `/api/v1/platform/subscription-invoices/${invoiceId}`,
+    { method: "GET", signal },
+  );
+}
+
+export async function listPlatformInvoicePayments(
+  invoiceId: string,
+  signal?: AbortSignal,
+) {
+  return apiRequest<{ items: PlatformSubscriptionPayment[] }>(
+    `/api/v1/platform/subscription-invoices/${invoiceId}/payments`,
+    { method: "GET", signal },
+  );
+}
+
+export async function recordPlatformInvoicePayment(
+  invoiceId: string,
+  body: {
+    amount: string;
+    idempotency_key: string;
+    paid_at?: string | null;
+    reference?: string | null;
+    note?: string | null;
+  },
+) {
+  return apiRequest<{
+    payment: PlatformSubscriptionPayment;
+    invoice: PlatformSubscriptionInvoice;
+    created: boolean;
+  }>(`/api/v1/platform/subscription-invoices/${invoiceId}/payments`, {
+    method: "POST",
+    body,
+  });
+}
