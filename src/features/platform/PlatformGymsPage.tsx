@@ -8,7 +8,9 @@ import {
   suspendPlatformGym,
   type PlatformGym,
   type PlatformGymListMeta,
+  type PlatformGymUpdateResult,
 } from "../../services/platformService";
+import { PlatformEditGymForm } from "./PlatformEditGymForm";
 import { operationalStatusLabel, ownerContact, reasonIsValid } from "./platformDisplay";
 
 type PendingAction = {
@@ -27,8 +29,19 @@ export function PlatformGymsPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
+  const [editing, setEditing] = useState<PlatformGym | null>(null);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+
+  function editSuccessMessage(updated: PlatformGymUpdateResult) {
+    if (updated.invite_email_sent) {
+      return `${updated.name} details updated. Owner invite sent to the new email.`;
+    }
+    if (updated.invite_email_error) {
+      return `${updated.name} details updated, but owner invite failed: ${updated.invite_email_error}`;
+    }
+    return `${updated.name} details updated.`;
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -132,6 +145,19 @@ export function PlatformGymsPage() {
       {loading && <p className="platform__muted">Loading gyms…</p>}
       {!loading && items.length === 0 && <p className="platform__empty">No gyms found.</p>}
 
+      {editing && (
+        <PlatformEditGymForm
+          gym={editing}
+          onSaved={(updated) => {
+            setItems((prev) => prev.map((gym) => (gym.id === updated.id ? updated : gym)));
+            setMessage(editSuccessMessage(updated));
+            setEditing(null);
+            setError(null);
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+
       {pending && (
         <div className="platform__dialog" role="dialog" aria-labelledby="status-dialog-title">
           <h3 id="status-dialog-title">
@@ -203,12 +229,25 @@ export function PlatformGymsPage() {
                   <td>{ownerContact(gym.owner)}</td>
                   <td>
                     <div className="platform__actions">
+                      <button
+                        className="platform__button platform__button--ghost"
+                        type="button"
+                        onClick={() => {
+                          setEditing(gym);
+                          setPending(null);
+                          setError(null);
+                          setMessage(null);
+                        }}
+                      >
+                        Edit
+                      </button>
                       {gym.status === "suspended" ? (
                         <button
                           className="platform__button"
                           type="button"
                           onClick={() => {
                             setPending({ gym, kind: "activate" });
+                            setEditing(null);
                             setReason("");
                             setError(null);
                           }}
@@ -221,6 +260,7 @@ export function PlatformGymsPage() {
                           type="button"
                           onClick={() => {
                             setPending({ gym, kind: "suspend" });
+                            setEditing(null);
                             setReason("");
                             setError(null);
                           }}

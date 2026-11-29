@@ -10,11 +10,13 @@ import { PlatformAuthTree } from "./platformTestUtils";
 const fetchPlatformGyms = vi.fn();
 const activatePlatformGym = vi.fn();
 const suspendPlatformGym = vi.fn();
+const updatePlatformGym = vi.fn();
 
 vi.mock("../../services/platformService", () => ({
   fetchPlatformGyms: (...args: unknown[]) => fetchPlatformGyms(...args),
   activatePlatformGym: (...args: unknown[]) => activatePlatformGym(...args),
   suspendPlatformGym: (...args: unknown[]) => suspendPlatformGym(...args),
+  updatePlatformGym: (...args: unknown[]) => updatePlatformGym(...args),
 }));
 
 const gym = (overrides: Partial<PlatformGym> = {}): PlatformGym => ({
@@ -58,6 +60,7 @@ describe("PlatformGymsPage", () => {
     fetchPlatformGyms.mockReset();
     activatePlatformGym.mockReset();
     suspendPlatformGym.mockReset();
+    updatePlatformGym.mockReset();
     fetchPlatformGyms.mockResolvedValue({
       data: { items: [gym()] },
       meta: { page: 1, page_size: 20, total: 1, total_pages: 1 },
@@ -126,5 +129,32 @@ describe("PlatformGymsPage", () => {
     await waitFor(() => {
       expect(suspendPlatformGym).toHaveBeenCalledWith("gym-1", "Non-payment ops hold");
     });
+  });
+
+  it("opens edit form and updates gym details", async () => {
+    const user = userEvent.setup();
+    updatePlatformGym.mockResolvedValue({
+      data: {
+        ...gym({ name: "Renamed Gym", email: "fixed@example.test" }),
+        invite_email_sent: true,
+      },
+      meta: {},
+    });
+    renderGyms();
+    await screen.findByText("Alpha Search Gym");
+    await user.click(screen.getByRole("button", { name: /^edit$/i }));
+    expect(await screen.findByRole("heading", { name: /edit gym details/i })).toBeInTheDocument();
+    await user.clear(screen.getByLabelText(/^gym name$/i));
+    await user.type(screen.getByLabelText(/^gym name$/i), "Renamed Gym");
+    await user.type(screen.getByLabelText(/^reason$/i), "Name typo");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => {
+      expect(updatePlatformGym).toHaveBeenCalledWith(
+        "gym-1",
+        expect.objectContaining({ name: "Renamed Gym", reason: "Name typo" }),
+      );
+    });
+    expect(await screen.findByText("Renamed Gym")).toBeInTheDocument();
+    expect(screen.getByText(/owner invite sent to the new email/i)).toBeInTheDocument();
   });
 });

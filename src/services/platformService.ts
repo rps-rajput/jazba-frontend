@@ -20,10 +20,14 @@ export type PlatformGym = {
   status: "active" | "suspended" | string;
   phone: string | null;
   email: string | null;
+  address_line?: string | null;
   city: string | null;
   state: string | null;
+  pin_code?: string | null;
   timezone: string;
   currency_code: string;
+  financial_year_start_month?: number | null;
+  opening_date?: string | null;
   created_at: string | null;
   live_active_members: number;
   as_of_date: string;
@@ -132,6 +136,37 @@ export async function fetchPlatformGyms(
 export async function createPlatformGym(payload: PlatformGymCreatePayload) {
   return apiRequest<PlatformGymCreateResult>("/api/v1/platform/gyms", {
     method: "POST",
+    body: payload,
+  });
+}
+
+export type PlatformGymUpdatePayload = {
+  reason: string;
+  name?: string;
+  phone?: string | null;
+  email?: string | null;
+  address_line?: string | null;
+  city?: string | null;
+  state?: string | null;
+  pin_code?: string | null;
+  timezone?: string;
+  currency_code?: string;
+  financial_year_start_month?: number;
+  opening_date?: string | null;
+  owner_full_name?: string | null;
+  owner_phone?: string | null;
+  owner_email?: string | null;
+};
+
+export type PlatformGymUpdateResult = PlatformGym & {
+  owner_membership_status?: string;
+  invite_email_sent?: boolean;
+  invite_email_error?: string;
+};
+
+export async function updatePlatformGym(gymId: string, payload: PlatformGymUpdatePayload) {
+  return apiRequest<PlatformGymUpdateResult>(`/api/v1/platform/gyms/${gymId}`, {
+    method: "PATCH",
     body: payload,
   });
 }
