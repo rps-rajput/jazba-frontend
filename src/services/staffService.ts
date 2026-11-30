@@ -48,6 +48,21 @@ export async function replaceStaffPermissions(
   });
 }
 
+/** P4-M5-3: replace only core_ops grants; Phase 3B grants are preserved server-side. */
+export async function replaceStaffCoreOpsPermissions(
+  gymId: string,
+  gymUserId: string,
+  permissions: string[],
+) {
+  return apiRequest<StaffMember & { core_ops_permissions?: string[] }>(
+    `/api/v1/gyms/${gymId}/staff/${gymUserId}/permissions/core-ops`,
+    {
+      method: "PUT",
+      body: { permissions },
+    },
+  );
+}
+
 export async function deactivateStaff(gymId: string, gymUserId: string) {
   return apiRequest<StaffMember>(`/api/v1/gyms/${gymId}/staff/${gymUserId}/deactivate`, {
     method: "POST",

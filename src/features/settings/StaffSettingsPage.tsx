@@ -13,6 +13,7 @@ import {
   type StaffMember,
 } from "../../services/staffService";
 import { ApiClientError } from "../../services/apiClient";
+import { CoreOpsPermissionEditor } from "./CoreOpsPermissionEditor";
 
 import "./SettingsPages.scss";
 
@@ -177,7 +178,21 @@ export function StaffSettingsPage() {
                   <span>
                     {member.email} · {member.status}
                   </span>
-                  <span>{member.permissions.join(", ") || "No Phase 3B permissions"}</span>
+                  <span>
+                    {member.permissions.join(", ") || "No stored permissions"}
+                  </span>
+                  <CoreOpsPermissionEditor
+                    gymId={gymId}
+                    member={member}
+                    catalogue={catalogue}
+                    onSaved={(updated) =>
+                      setStaff((prev) =>
+                        prev.map((row) => (row.id === updated.id ? updated : row)),
+                      )
+                    }
+                    onError={setError}
+                    onMessage={setMessage}
+                  />
                 </div>
                 <div className="settings-page__actions">
                   {member.status === "invited" && (
