@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "../auth/useAuth";
+import { defaultInvitePermissionSelection } from "../auth/coreOpsBaseline";
 import {
   deactivateStaff,
   fetchPermissionsCatalogue,
@@ -37,6 +38,7 @@ export function StaffSettingsPage() {
     ]);
     setStaff(staffRes.data);
     setCatalogue(catRes.data);
+    setSelected(defaultInvitePermissionSelection(catRes.data.permissions));
   }
 
   useEffect(() => {
@@ -92,7 +94,6 @@ export function StaffSettingsPage() {
       });
       setEmail("");
       setFullName("");
-      setSelected([]);
       setMessage(
         result.data.invite_email_sent
           ? "Invitation created and email sent."
@@ -116,7 +117,8 @@ export function StaffSettingsPage() {
     <div className="settings-page">
       <h2>Staff accounts</h2>
       <p className="settings-page__intro">
-        Invite one employee by email and grant Phase 3B permissions. Active and invited seats count
+        Invite one employee by email. Core gym operations permissions are selected by default; you
+        may adjust Phase 3B and core_ops grants before sending. Active and invited seats count
         toward the staff limit.
       </p>
       {loading && <p>Loading…</p>}
