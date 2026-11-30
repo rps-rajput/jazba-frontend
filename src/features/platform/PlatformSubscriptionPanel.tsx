@@ -127,21 +127,33 @@ export function PlatformSubscriptionPanel({ gymId, subscription, onChanged }: Pr
           reason: actionReason.trim(),
           idempotency_key: newIdempotencyKey("paid"),
         });
-        setMessage(
-          result.data.idempotent_replay
-            ? "Paid activation replayed (idempotent)."
-            : `Paid period started. Invoice ${result.data.invoice.invoice_number} issued.`,
-        );
+        if (result.data.idempotent_replay) {
+          setMessage("Paid activation replayed (idempotent).");
+        } else if (result.data.invoice) {
+          setMessage(
+            `Paid period started. Invoice ${result.data.invoice.invoice_number} issued.`,
+          );
+        } else {
+          setMessage(
+            "Paid period started. Period open — invoice pending period end.",
+          );
+        }
       } else {
         const result = await renewPlatformGymSubscription(gymId, {
           reason: actionReason.trim(),
           idempotency_key: newIdempotencyKey("renew"),
         });
-        setMessage(
-          result.data.idempotent_replay
-            ? "Renewal replayed (idempotent)."
-            : `Renewed. Invoice ${result.data.invoice.invoice_number} issued.`,
-        );
+        if (result.data.idempotent_replay) {
+          setMessage("Renewal replayed (idempotent).");
+        } else if (result.data.invoice) {
+          setMessage(
+            `Renewed. Invoice ${result.data.invoice.invoice_number} issued.`,
+          );
+        } else {
+          setMessage(
+            "Renewed. New period open — invoice pending period end.",
+          );
+        }
       }
       setActionReason("");
       onChanged();
@@ -296,8 +308,9 @@ export function PlatformSubscriptionPanel({ gymId, subscription, onChanged }: Pr
           </button>
         </div>
         <p className="platform__note">
-          Paid activation and renewal issue an invoice in the same transaction. Confirm the
-          reason before submitting.
+          Under M4 period-end mode, activate/renew open a commercial period without issuing
+          the period invoice immediately (invoice pending period end). M3 live mode still
+          issues an invoice in the same transaction. Confirm the reason before submitting.
         </p>
       </div>
     </div>

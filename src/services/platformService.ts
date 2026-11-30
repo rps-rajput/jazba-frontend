@@ -467,32 +467,58 @@ export async function activatePlatformGymTrial(
   );
 }
 
+/** Durable commercial period summary (P4-M4). Present after M4 activate/renew. */
+export type PlatformBillingPeriod = {
+  id: string;
+  gym_id: string;
+  gym_subscription_id: string;
+  period_start_date: string;
+  period_end_date: string;
+  billing_timezone: string;
+  billing_mode: string;
+  lifecycle_state: string;
+  failure_stage: string | null;
+  last_error_code: string | null;
+  attempt_count: number;
+  opened_at: string | null;
+  ended_at: string | null;
+  snapshot_finalized_at: string | null;
+  invoice_issued_at: string | null;
+};
+
+export type PlatformPaidPeriodResult = {
+  subscription: PlatformGymSubscription;
+  /** Present for M3 live issuance; null under M4 period-end mode. */
+  invoice: PlatformSubscriptionInvoice | null;
+  /** Present when a durable ledger period was opened or replayed. */
+  billing_period: PlatformBillingPeriod | null;
+  idempotent_replay: boolean;
+};
+
 export async function activatePlatformGymPaid(
   gymId: string,
   body: { reason: string; idempotency_key?: string },
 ) {
-  return apiRequest<{
-    subscription: PlatformGymSubscription;
-    invoice: PlatformSubscriptionInvoice;
-    idempotent_replay: boolean;
-  }>(`/api/v1/platform/gyms/${gymId}/subscription/activate-paid`, {
-    method: "POST",
-    body,
-  });
+  return apiRequest<PlatformPaidPeriodResult>(
+    `/api/v1/platform/gyms/${gymId}/subscription/activate-paid`,
+    {
+      method: "POST",
+      body,
+    },
+  );
 }
 
 export async function renewPlatformGymSubscription(
   gymId: string,
   body: { reason: string; idempotency_key?: string },
 ) {
-  return apiRequest<{
-    subscription: PlatformGymSubscription;
-    invoice: PlatformSubscriptionInvoice;
-    idempotent_replay: boolean;
-  }>(`/api/v1/platform/gyms/${gymId}/subscription/renew`, {
-    method: "POST",
-    body,
-  });
+  return apiRequest<PlatformPaidPeriodResult>(
+    `/api/v1/platform/gyms/${gymId}/subscription/renew`,
+    {
+      method: "POST",
+      body,
+    },
+  );
 }
 
 export async function listPlatformGymInvoices(gymId: string, signal?: AbortSignal) {
