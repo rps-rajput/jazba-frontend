@@ -14,6 +14,10 @@ export type OwnerSubscriptionSummary = {
   trial_ends_at: string | null;
   current_period_start_date: string | null;
   current_period_end_date: string | null;
+  /** Derived M4-D visibility flag; does not block access or change ops status. */
+  trial_expired: boolean;
+  /** Derived M4-D visibility flag; independent of invoice overdue and gyms.status. */
+  paid_period_expired: boolean;
 };
 
 export type OwnerInvoice = {

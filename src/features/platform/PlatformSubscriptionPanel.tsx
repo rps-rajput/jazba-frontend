@@ -197,6 +197,7 @@ export function PlatformSubscriptionPanel({ gymId, subscription, onChanged }: Pr
             {subscription?.current_period_start_date && subscription.current_period_end_date
               ? `${subscription.current_period_start_date} → ${subscription.current_period_end_date}`
               : "—"}
+            {subscription?.paid_period_expired ? " · paid period ended" : ""}
           </dd>
         </div>
         <div>
@@ -215,9 +216,14 @@ export function PlatformSubscriptionPanel({ gymId, subscription, onChanged }: Pr
             {subscription?.trial_started_at
               ? `${subscription.trial_started_at} → ${subscription.trial_ends_at ?? "—"}`
               : "—"}
+            {subscription?.trial_expired ? " · trial ended" : ""}
           </dd>
         </div>
       </dl>
+      <p className="platform__muted">
+        Trial end, paid-period end, and invoice overdue are independent visibility flags.
+        They do not change operational gym status or block access.
+      </p>
 
       {error && <p className="platform__error">{error}</p>}
       {message && <p className="platform__ok">{message}</p>}

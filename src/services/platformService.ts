@@ -381,6 +381,10 @@ export type PlatformGymSubscription = {
   cancelled_at: string | null;
   ended_at: string | null;
   created_at: string | null;
+  /** Derived M4-D visibility flag; does not block access or change ops status. */
+  trial_expired: boolean;
+  /** Derived M4-D visibility flag; independent of invoice overdue and gyms.status. */
+  paid_period_expired: boolean;
 };
 
 export type PlatformSubscriptionInvoice = {

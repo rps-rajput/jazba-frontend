@@ -24,6 +24,8 @@ const summary: OwnerBillingSummary = {
     trial_ends_at: null,
     current_period_start_date: "2026-11-01",
     current_period_end_date: "2026-11-30",
+    trial_expired: false,
+    paid_period_expired: false,
   },
   live_active_member_count: 12,
   live_active_member_as_of_date: "2026-11-29",
@@ -175,6 +177,43 @@ describe("BillingPage", () => {
     );
     expect(
       screen.getByText(/Gym owner access is required/i),
+    ).toBeTruthy();
+  });
+
+  it("surfaces independent trial and paid-period expiry badges", async () => {
+    const { fetchBillingSummary } = await import("../../services/billingService");
+    vi.mocked(fetchBillingSummary).mockResolvedValueOnce({
+      data: {
+        ...summary,
+        subscription: {
+          ...summary.subscription!,
+          trial_started_at: "2026-10-01T00:00:00+00:00",
+          trial_ends_at: "2026-10-08T00:00:00+00:00",
+          trial_expired: true,
+          paid_period_expired: true,
+          current_period_start_date: "2026-10-01",
+          current_period_end_date: "2026-10-31",
+        },
+        latest_invoice: { ...invoice, overdue: true },
+      },
+    });
+
+    render(
+      <AuthContext.Provider value={authValue("GYM_OWNER")}>
+        <MemoryRouter initialEntries={["/billing"]}>
+          <BillingPage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Paid period ended")).toBeTruthy();
+    });
+    expect(screen.getByText("Trial ended")).toBeTruthy();
+    expect(screen.getByText("Invoice overdue")).toBeTruthy();
+    expect(screen.getByText("active")).toBeTruthy();
+    expect(
+      screen.getByText(/independent visibility signals/i),
     ).toBeTruthy();
   });
 });

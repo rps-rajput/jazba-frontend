@@ -183,6 +183,9 @@ export function BillingPage() {
                 {sub?.current_period_start_date && sub.current_period_end_date
                   ? `${sub.current_period_start_date} → ${sub.current_period_end_date}`
                   : "—"}
+                {sub?.paid_period_expired ? (
+                  <span className="billing__badge billing__badge--warn"> Paid period ended</span>
+                ) : null}
               </span>
             </div>
             <div>
@@ -195,6 +198,9 @@ export function BillingPage() {
                         : "—"
                     }`
                   : "—"}
+                {sub?.trial_expired ? (
+                  <span className="billing__badge billing__badge--warn"> Trial ended</span>
+                ) : null}
               </span>
             </div>
             <div>
@@ -216,13 +222,16 @@ export function BillingPage() {
                       latest.outstanding_amount,
                     )}`
                   : "No invoices yet"}
+                {latest?.overdue ? (
+                  <span className="billing__badge billing__badge--warn"> Invoice overdue</span>
+                ) : null}
               </span>
             </div>
           </div>
           <p className="billing__note">
-            An active commercial subscription does not mean the latest invoice is paid.
-            Overdue invoices are informational only — no grace period and no automatic
-            suspension.
+            Trial end, paid-period end, invoice overdue, and operational gym status are
+            independent visibility signals. They do not block access, change operational
+            status, or start a grace period.
           </p>
           {!sub && (
             <p className="billing__note">

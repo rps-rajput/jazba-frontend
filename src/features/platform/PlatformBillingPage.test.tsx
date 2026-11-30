@@ -72,6 +72,8 @@ const subscription: PlatformGymSubscription = {
   cancelled_at: null,
   ended_at: null,
   created_at: null,
+  trial_expired: false,
+  paid_period_expired: false,
 };
 
 const invoice: PlatformSubscriptionInvoice = {
@@ -238,5 +240,31 @@ describe("PlatformBillingPage", () => {
     };
     expect(body.reason).toBe("Start trial for Alpha");
     expect(body.idempotency_key).toMatch(/^trial-/);
+  });
+
+  it("surfaces trial and paid-period expiry visibility without implying enforcement", async () => {
+    fetchPlatformGymSubscription.mockResolvedValue({
+      data: {
+        subscription: {
+          ...subscription,
+          status: "active",
+          trial_started_at: "2026-10-01T00:00:00Z",
+          trial_ends_at: "2026-10-08T00:00:00Z",
+          trial_expired: true,
+          current_period_start_date: "2026-10-01",
+          current_period_end_date: "2026-10-31",
+          paid_period_expired: true,
+        },
+      },
+    });
+    renderBilling("/platform/billing/gym-1");
+    await waitFor(() => {
+      expect(screen.getByText(/paid period ended/i)).toBeTruthy();
+    });
+    expect(screen.getByText(/trial ended/i)).toBeTruthy();
+    expect(
+      screen.getByText(/independent visibility flags/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/do not change operational gym status/i)).toBeTruthy();
   });
 });
