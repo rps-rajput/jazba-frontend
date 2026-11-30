@@ -196,6 +196,7 @@ describe("BillingPage", () => {
         },
         latest_invoice: { ...invoice, overdue: true },
       },
+      meta: {},
     });
 
     render(

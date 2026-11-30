@@ -126,4 +126,11 @@ describe("AppShell navigation", () => {
     );
     expect(screen.getByRole("link", { name: "Expenses" })).toBeTruthy();
   });
+
+  it("keeps Phase 2 nav visible when core_ops is disabled (M5-1: no FE route guards yet)", () => {
+    renderShell(ctx("GYM_OWNER", { modules: { core_ops: false } }));
+    for (const name of ["Members", "Attendance", "Plans", "Payments"]) {
+      expect(screen.getByRole("link", { name })).toBeTruthy();
+    }
+  });
 });

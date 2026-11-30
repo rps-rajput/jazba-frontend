@@ -88,7 +88,7 @@ export function PlatformModulesPage() {
     <div className="settings-page">
       <h2>Platform modules</h2>
       <p className="settings-page__intro">
-        Enable or disable Phase 3B modules per gym. Disabling blocks owners and employees.
+        Enable or disable Level-1 modules per gym (including Core gym operations). Disabling blocks owners and employees.
       </p>
       {loading && <p>Loading…</p>}
       {error && <p className="settings-page__error" role="alert">{error}</p>}
