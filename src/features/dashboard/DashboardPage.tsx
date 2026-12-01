@@ -49,12 +49,57 @@ const METRIC_CARDS: MetricCard[] = [
   { key: "new_members_this_month", label: "New this month" },
 ];
 
+function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiClientError) {
+    if (err.code === "PERMISSION_DENIED" || err.code === "MODULE_DISABLED") {
+      return "";
+    }
+    return err.message || fallback;
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
+type FooterLink = { to: string; label: string; testId: string };
+
+function DashboardFooterLinks({ links }: { links: FooterLink[] }) {
+  if (links.length === 0) return null;
+  return (
+    <p className="dashboard__note" data-testid="dashboard-footer-links">
+      Open{" "}
+      {links.map((link, index) => {
+        const separator =
+          links.length === 1
+            ? ""
+            : index === links.length - 1
+              ? ", or "
+              : index === 0
+                ? ""
+                : ", ";
+        return (
+          <span key={link.to}>
+            {separator}
+            <Link to={link.to} data-testid={link.testId}>
+              {link.label}
+            </Link>
+          </span>
+        );
+      })}
+      .
+    </p>
+  );
+}
+
 export function DashboardPage() {
-  const { profile, isPlatformAdmin } = useAuth();
+  const { profile, isPlatformAdmin, status } = useAuth();
   const gym = profile?.current_gym;
   const gymId = gym?.id;
   const gymTimezone = gym?.timezone;
   const isOwner = gym?.role === "GYM_OWNER";
+  const canViewMembers = usePermission("members.view");
+  const canViewPayments = usePermission("payments.view");
+  const canViewAttendance = usePermission("attendance.view");
+  const canViewPlans = usePermission("plans.view");
   const reportsOn = useModuleEnabled("financial_reports");
   const inventoryOn = useModuleEnabled("inventory");
   const expensesOn = useModuleEnabled("expenses");
@@ -68,9 +113,14 @@ export function DashboardPage() {
   const canInventory =
     reportsOn && inventoryOn && inventoryValuationPerm && costsPerm;
   const canExpenses = expensesOn && expensesPerm;
+  // Match AppShell: any financial-report view permission under financial_reports.
+  const canViewReports =
+    reportsOn && (cashPerm || earningsPerm || inventoryValuationPerm);
   const [metrics, setMetrics] = useState<MemberMetrics | null>(null);
   const [paymentMetrics, setPaymentMetrics] = useState<PaymentMetrics | null>(null);
-  const [attendanceMetrics, setAttendanceMetrics] = useState<AttendanceMetrics | null>(null);
+  const [attendanceMetrics, setAttendanceMetrics] = useState<AttendanceMetrics | null>(
+    null,
+  );
   const [netCash, setNetCash] = useState<string | null>(null);
   const [surplus, setSurplus] = useState<string | null>(null);
   const [stockValue, setStockValue] = useState<string | null>(null);
@@ -80,86 +130,93 @@ export function DashboardPage() {
   useEffect(() => {
     if (!gymId) {
       setLoading(false);
+      setMetrics(null);
+      setPaymentMetrics(null);
+      setAttendanceMetrics(null);
       return;
     }
     const controller = new AbortController();
     setLoading(true);
     setError(null);
+    // Drop stale values immediately when permission/module context changes.
+    if (!canViewMembers) setMetrics(null);
+    if (!canViewPayments) setPaymentMetrics(null);
+    if (!canViewAttendance) setAttendanceMetrics(null);
+    if (!canCash) setNetCash(null);
+    if (!canEarnings) setSurplus(null);
+    if (!canInventory) setStockValue(null);
+
     const timezone = gymTimezone ?? "Asia/Kolkata";
     const from = monthStartInZone(timezone);
     const to = localDateInZone(timezone);
-    const tasks: Array<Promise<unknown>> = [
-      fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal),
-      fetchPaymentMetrics(gymId, controller.signal),
-      fetchAttendanceMetrics(gymId, {}, controller.signal),
-    ];
+
+    type Task = {
+      kind: "members" | "payments" | "attendance" | "cash" | "earnings" | "inventory";
+      promise: Promise<unknown>;
+    };
+    const tasks: Task[] = [];
+    if (canViewMembers) {
+      tasks.push({
+        kind: "members",
+        promise: fetchMemberMetrics(gymId, { expiringWithinDays: 7 }, controller.signal),
+      });
+    }
+    if (canViewPayments) {
+      tasks.push({
+        kind: "payments",
+        promise: fetchPaymentMetrics(gymId, controller.signal),
+      });
+    }
+    if (canViewAttendance) {
+      tasks.push({
+        kind: "attendance",
+        promise: fetchAttendanceMetrics(gymId, {}, controller.signal),
+      });
+    }
     if (canCash) {
-      tasks.push(fetchCashFlowReport(gymId, { from, to }, controller.signal));
+      tasks.push({
+        kind: "cash",
+        promise: fetchCashFlowReport(gymId, { from, to }, controller.signal),
+      });
     }
     if (canEarnings) {
-      tasks.push(fetchEarningsReport(gymId, { from, to }, controller.signal));
+      tasks.push({
+        kind: "earnings",
+        promise: fetchEarningsReport(gymId, { from, to }, controller.signal),
+      });
     }
     if (canInventory) {
-      tasks.push(fetchInventoryValuationReport(gymId, controller.signal));
+      tasks.push({
+        kind: "inventory",
+        promise: fetchInventoryValuationReport(gymId, controller.signal),
+      });
     }
-    Promise.allSettled(tasks)
+
+    if (tasks.length === 0) {
+      setLoading(false);
+      return () => controller.abort();
+    }
+
+    Promise.allSettled(tasks.map((task) => task.promise))
       .then((results) => {
         if (controller.signal.aborted) return;
         const errors: string[] = [];
-        const [memberResult, paymentResult, attendanceResult, ...reportResults] = results;
-        if (memberResult.status === "fulfilled") {
-          setMetrics((memberResult.value as { data: MemberMetrics }).data);
-        } else {
-          const err = memberResult.reason;
-          errors.push(
-            err instanceof ApiClientError
-              ? err.message
-              : err instanceof Error
-                ? err.message
-                : "Unable to load member metrics.",
-          );
-        }
-        if (paymentResult.status === "fulfilled") {
-          setPaymentMetrics((paymentResult.value as { data: PaymentMetrics }).data);
-        } else {
-          const err = paymentResult.reason;
-          errors.push(
-            err instanceof ApiClientError
-              ? err.message
-              : err instanceof Error
-                ? err.message
-                : "Unable to load payment metrics.",
-          );
-        }
-        if (attendanceResult.status === "fulfilled") {
-          setAttendanceMetrics((attendanceResult.value as { data: AttendanceMetrics }).data);
-        } else {
-          const err = attendanceResult.reason;
-          errors.push(
-            err instanceof ApiClientError
-              ? err.message
-              : err instanceof Error
-                ? err.message
-                : "Unable to load attendance metrics.",
-          );
-        }
-
-        let reportIndex = 0;
-        if (canCash) {
-          const result = reportResults[reportIndex++];
-          if (result?.status === "fulfilled") {
-            setNetCash(
-              (result.value as { data: { totals: { net_cash: string } } }).data.totals
-                .net_cash,
-            );
-          } else {
-            setNetCash(null);
-          }
-        }
-        if (canEarnings) {
-          const result = reportResults[reportIndex++];
-          if (result?.status === "fulfilled") {
-            {
+        results.forEach((result, index) => {
+          const kind = tasks[index]?.kind;
+          if (!kind) return;
+          if (result.status === "fulfilled") {
+            if (kind === "members") {
+              setMetrics((result.value as { data: MemberMetrics }).data);
+            } else if (kind === "payments") {
+              setPaymentMetrics((result.value as { data: PaymentMetrics }).data);
+            } else if (kind === "attendance") {
+              setAttendanceMetrics((result.value as { data: AttendanceMetrics }).data);
+            } else if (kind === "cash") {
+              setNetCash(
+                (result.value as { data: { totals: { net_cash: string } } }).data.totals
+                  .net_cash,
+              );
+            } else if (kind === "earnings") {
               const totals = (
                 result.value as {
                   data: {
@@ -176,40 +233,65 @@ export function DashboardPage() {
                   ? (totals.totals.partial_operating_surplus ?? null)
                   : totals.totals.estimated_operating_surplus,
               );
+            } else if (kind === "inventory") {
+              setStockValue(
+                (result.value as { data: { totals: { stock_value: string } } }).data
+                  .totals.stock_value,
+              );
             }
-          } else {
-            setSurplus(null);
+            return;
           }
-        }
-        if (canInventory) {
-          const result = reportResults[reportIndex++];
-          if (result?.status === "fulfilled") {
-            setStockValue(
-              (result.value as { data: { totals: { stock_value: string } } }).data.totals
-                .stock_value,
-            );
-          } else {
-            setStockValue(null);
-          }
-        }
+          if (kind === "members") setMetrics(null);
+          if (kind === "payments") setPaymentMetrics(null);
+          if (kind === "attendance") setAttendanceMetrics(null);
+          if (kind === "cash") setNetCash(null);
+          if (kind === "earnings") setSurplus(null);
+          if (kind === "inventory") setStockValue(null);
+          const message = errorMessage(
+            result.reason,
+            kind === "members"
+              ? "Unable to load member metrics."
+              : kind === "payments"
+                ? "Unable to load payment metrics."
+                : kind === "attendance"
+                  ? "Unable to load attendance metrics."
+                  : "Unable to load report metrics.",
+          );
+          if (message) errors.push(message);
+        });
         setError(errors.length ? errors.join(" ") : null);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [gymId, gymTimezone, canCash, canEarnings, canInventory]);
+  }, [
+    gymId,
+    gymTimezone,
+    canViewMembers,
+    canViewPayments,
+    canViewAttendance,
+    canCash,
+    canEarnings,
+    canInventory,
+  ]);
 
   if (isPlatformAdmin && !gymId) {
     return <Navigate to="/platform" replace />;
   }
+
+  const asOf =
+    metrics?.as_of_date ??
+    paymentMetrics?.as_of_date ??
+    attendanceMetrics?.date ??
+    "—";
 
   return (
     <section className="dashboard">
       <h2>Dashboard</h2>
       <p className="dashboard__intro">
         Welcome{profile?.user.full_name ? `, ${profile.user.full_name}` : ""}. Metrics for{" "}
-        {gym?.name ?? "your gym"} as of {metrics?.as_of_date ?? paymentMetrics?.as_of_date ?? "—"}.
+        {gym?.name ?? "your gym"} as of {asOf}.
       </p>
 
       {error && <p className="dashboard__error">{error}</p>}
@@ -224,8 +306,8 @@ export function DashboardPage() {
         </div>
       )}
 
-      {!loading && attendanceMetrics && (
-        <div className="dashboard__metrics">
+      {!loading && canViewAttendance && attendanceMetrics && (
+        <div className="dashboard__metrics" data-testid="dashboard-attendance-metrics">
           <Link className="dashboard__metric" to="/attendance">
             <span className="dashboard__metric-label">Visitors today</span>
             <span className="dashboard__metric-value">
@@ -251,8 +333,8 @@ export function DashboardPage() {
         </div>
       )}
 
-      {!loading && paymentMetrics && (
-        <div className="dashboard__metrics">
+      {!loading && canViewPayments && paymentMetrics && (
+        <div className="dashboard__metrics" data-testid="dashboard-payment-metrics">
           <Link className="dashboard__metric" to="/payments/history">
             <span className="dashboard__metric-label">Collections today</span>
             <span className="dashboard__metric-value">
@@ -315,8 +397,8 @@ export function DashboardPage() {
         </div>
       )}
 
-      {!loading && metrics && (
-        <div className="dashboard__metrics">
+      {!loading && canViewMembers && metrics && (
+        <div className="dashboard__metrics" data-testid="dashboard-member-metrics">
           {METRIC_CARDS.map((card) => {
             const value = metrics[card.key];
             const content = (
@@ -360,11 +442,62 @@ export function DashboardPage() {
         </div>
       </dl>
 
-      <p className="dashboard__note">
-        Open <Link to="/attendance">Attendance</Link>, <Link to="/payments/dues">Dues</Link>,{" "}
-        <Link to="/payments/history">Payment history</Link>, <Link to="/members">Members</Link>,{" "}
-        <Link to="/reports">Reports</Link>, or <Link to="/plans">Plans</Link>.
-      </p>
+      {status === "ready" && (
+        <DashboardFooterLinks
+          links={[
+            ...(canViewAttendance
+              ? [
+                  {
+                    to: "/attendance",
+                    label: "Attendance",
+                    testId: "dashboard-footer-attendance",
+                  },
+                ]
+              : []),
+            ...(canViewPayments
+              ? [
+                  {
+                    to: "/payments/dues",
+                    label: "Dues",
+                    testId: "dashboard-footer-dues",
+                  },
+                  {
+                    to: "/payments/history",
+                    label: "Payment history",
+                    testId: "dashboard-footer-payment-history",
+                  },
+                ]
+              : []),
+            ...(canViewMembers
+              ? [
+                  {
+                    to: "/members",
+                    label: "Members",
+                    testId: "dashboard-footer-members",
+                  },
+                ]
+              : []),
+            ...(canViewReports
+              ? [
+                  {
+                    to: "/reports",
+                    label: "Reports",
+                    testId: "dashboard-footer-reports",
+                  },
+                ]
+              : []),
+            ...(canViewPlans
+              ? [
+                  {
+                    to: "/plans",
+                    label: "Plans",
+                    testId: "dashboard-footer-plans",
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
     </section>
   );
 }
