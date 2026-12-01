@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
+import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
-import { ApiClientError } from "../../services/apiClient";
 import { listPayments, reversePayment } from "../../services/paymentService";
 import type { Payment } from "../../types/payments";
 
@@ -43,13 +43,7 @@ export function PaymentsHistoryPage() {
     load(controller.signal)
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : "Unable to load payments.",
-        );
+        setError(authorizationErrorMessage(err, "Unable to load payments."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -71,13 +65,7 @@ export function PaymentsHistoryPage() {
       await reversePayment(gymId, payment.id, reason.trim());
       await load();
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Unable to reverse payment.",
-      );
+      setError(authorizationErrorMessage(err, "Unable to reverse payment."));
     } finally {
       setBusyId(null);
     }

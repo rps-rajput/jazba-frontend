@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+
+import { ApiClientError } from "../../services/apiClient";
+import { authorizationErrorMessage } from "./authorizationMessage";
+
+describe("authorizationErrorMessage", () => {
+  it("maps MODULE_DISABLED and PERMISSION_DENIED", () => {
+    expect(
+      authorizationErrorMessage(
+        new ApiClientError(403, "MODULE_DISABLED", "raw"),
+        "fallback",
+      ),
+    ).toMatch(/disabled for your gym/i);
+    expect(
+      authorizationErrorMessage(
+        new ApiClientError(403, "PERMISSION_DENIED", "raw"),
+        "fallback",
+      ),
+    ).toMatch(/do not have permission/i);
+    expect(
+      authorizationErrorMessage(
+        new ApiClientError(403, "OWNER_REQUIRED", "raw"),
+        "fallback",
+      ),
+    ).toMatch(/gym owner/i);
+  });
+
+  it("falls back for unknown errors", () => {
+    expect(authorizationErrorMessage(new Error("boom"), "fallback")).toBe("boom");
+    expect(authorizationErrorMessage({}, "fallback")).toBe("fallback");
+  });
+});

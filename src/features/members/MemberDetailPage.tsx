@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
+import { usePermission } from "../auth/usePermission";
 import { formatTimeInZone } from "../../lib/gymTime";
-import { ApiClientError } from "../../services/apiClient";
 import { listMemberAttendance } from "../../services/attendanceService";
 import {
   activateMember,
@@ -36,6 +37,13 @@ export function MemberDetailPage() {
   const gymId = profile?.current_gym?.id;
   const timeZone = profile?.current_gym?.timezone ?? "Asia/Kolkata";
   const isOwner = profile?.current_gym?.role === "GYM_OWNER";
+  const canManageMember = usePermission("members.manage");
+  const canEnroll = usePermission("memberships.enroll");
+  const canRenew = usePermission("memberships.renew");
+  const canViewMemberships = usePermission("memberships.view");
+  const canViewPayments = usePermission("payments.view");
+  const canRecordPayment = usePermission("payments.record");
+  const canViewAttendance = usePermission("attendance.view");
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -61,44 +69,53 @@ export function MemberDetailPage() {
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const [busyPaymentId, setBusyPaymentId] = useState<string | null>(null);
 
-  const dues = useMemo(() => (member ? payableMemberships(member) : []), [member]);
+  const dues = useMemo(
+    () =>
+      member && canViewPayments && canViewMemberships
+        ? payableMemberships(member)
+        : [],
+    [member, canViewPayments, canViewMemberships],
+  );
 
   async function reload(signal?: AbortSignal) {
     if (!gymId || !memberId) return;
     const memberResponse = await fetchMember(gymId, memberId, signal);
     setMember(memberResponse.data);
-    try {
-      const paymentsResponse = await listMemberPayments(
-        gymId,
-        memberId,
-        { pageSize: 50 },
-        signal,
-      );
-      if (signal?.aborted) return;
-      setPayments(paymentsResponse.data.items);
-    } catch (err) {
-      if (signal?.aborted) return;
+    if (canViewPayments) {
+      try {
+        const paymentsResponse = await listMemberPayments(
+          gymId,
+          memberId,
+          { pageSize: 50 },
+          signal,
+        );
+        if (signal?.aborted) return;
+        setPayments(paymentsResponse.data.items);
+      } catch (err) {
+        if (signal?.aborted) return;
+        setPayments([]);
+        setError(authorizationErrorMessage(err, "Unable to load payment history."));
+      }
+    } else {
       setPayments([]);
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Unable to load payment history.",
-      );
     }
-    try {
-      const attendanceResponse = await listMemberAttendance(
-        gymId,
-        memberId,
-        { pageSize: 10 },
-        signal,
-      );
-      if (signal?.aborted) return;
-      setAttendanceItems(attendanceResponse.data.items);
-      setAttendanceSummary(attendanceResponse.meta.summary ?? null);
-    } catch {
-      if (signal?.aborted) return;
+    if (canViewAttendance) {
+      try {
+        const attendanceResponse = await listMemberAttendance(
+          gymId,
+          memberId,
+          { pageSize: 10 },
+          signal,
+        );
+        if (signal?.aborted) return;
+        setAttendanceItems(attendanceResponse.data.items);
+        setAttendanceSummary(attendanceResponse.meta.summary ?? null);
+      } catch {
+        if (signal?.aborted) return;
+        setAttendanceItems([]);
+        setAttendanceSummary(null);
+      }
+    } else {
       setAttendanceItems([]);
       setAttendanceSummary(null);
     }
@@ -117,19 +134,13 @@ export function MemberDetailPage() {
         if (controller.signal.aborted) return;
         setMember(null);
         setPayments([]);
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : "Unable to load member.",
-        );
+        setError(authorizationErrorMessage(err, "Unable to load member."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [gymId, memberId]);
+  }, [gymId, memberId, canViewPayments, canViewAttendance]);
 
   useEffect(() => {
     if (!dues.length) {
@@ -153,13 +164,7 @@ export function MemberDetailPage() {
         : await activateMember(gymId, member.id);
       setMember(response.data);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Unable to update member.",
-      );
+      setError(authorizationErrorMessage(err, "Unable to update member."));
     } finally {
       setBusy(false);
     }
@@ -167,7 +172,7 @@ export function MemberDetailPage() {
 
   async function onRecordPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!gymId || !membershipId) return;
+    if (!gymId || !membershipId || !canRecordPayment) return;
     setSubmittingPayment(true);
     setError(null);
     try {
@@ -182,13 +187,7 @@ export function MemberDetailPage() {
       setNote("");
       navigate(`/payments/${response.data.id}/receipt`);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Unable to record payment.",
-      );
+      setError(authorizationErrorMessage(err, "Unable to record payment."));
     } finally {
       setSubmittingPayment(false);
     }
@@ -208,13 +207,7 @@ export function MemberDetailPage() {
       await reversePayment(gymId, payment.id, reason.trim());
       await reload();
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Unable to reverse payment.",
-      );
+      setError(authorizationErrorMessage(err, "Unable to reverse payment."));
     } finally {
       setBusyPaymentId(null);
     }
@@ -274,24 +267,32 @@ export function MemberDetailPage() {
           </dl>
 
           <div className="members__actions">
-            {member.is_active && (
+            {member.is_active && canEnroll && (
               <Link className="members__create" to={`/members/${member.id}/enroll`}>
-                Enroll / renew
+                Enroll
               </Link>
             )}
-            <button
-              type="button"
-              className="members__button"
-              disabled={busy}
-              onClick={toggleActive}
-            >
-              {member.is_active ? "Deactivate member" : "Activate member"}
-            </button>
+            {member.is_active && canRenew && (
+              <Link className="members__create" to={`/members/${member.id}/renew`}>
+                Renew
+              </Link>
+            )}
+            {canManageMember && (
+              <button
+                type="button"
+                className="members__button"
+                disabled={busy}
+                onClick={toggleActive}
+              >
+                {member.is_active ? "Deactivate member" : "Activate member"}
+              </button>
+            )}
             <Link className="members__link" to="/members">
               Back to list
             </Link>
           </div>
 
+          {canViewMemberships && (
           <div className="members__panel">
             <h3>Current membership</h3>
             {member.current_membership ? (
@@ -320,21 +321,26 @@ export function MemberDetailPage() {
                   <dt>Discount</dt>
                   <dd>{member.current_membership.discount_amount}</dd>
                 </div>
-                <div>
-                  <dt>Payment status</dt>
-                  <dd>{member.current_membership.payment_status ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>Outstanding</dt>
-                  <dd>{member.current_membership.amount_outstanding ?? "—"}</dd>
-                </div>
+                {canViewPayments && (
+                  <>
+                    <div>
+                      <dt>Payment status</dt>
+                      <dd>{member.current_membership.payment_status ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt>Outstanding</dt>
+                      <dd>{member.current_membership.amount_outstanding ?? "—"}</dd>
+                    </div>
+                  </>
+                )}
               </dl>
             ) : (
               <p className="members__empty">No current membership.</p>
             )}
           </div>
+          )}
 
-          {dues.length > 0 && (
+          {canViewMemberships && canRecordPayment && dues.length > 0 && (
             <div className="members__panel">
               <h3>Record payment</h3>
               <form className="members__form" onSubmit={onRecordPayment}>
@@ -399,6 +405,7 @@ export function MemberDetailPage() {
             </div>
           )}
 
+          {canViewAttendance && (
           <div className="members__panel">
             <h3>Attendance</h3>
             {attendanceSummary ? (
@@ -455,7 +462,9 @@ export function MemberDetailPage() {
               </Link>
             </p>
           </div>
+          )}
 
+          {canViewPayments && (
           <div className="members__panel">
             <h3>Payment history</h3>
             {payments.length === 0 ? (
@@ -511,7 +520,9 @@ export function MemberDetailPage() {
               </table>
             )}
           </div>
+          )}
 
+          {canViewMemberships && (
           <div className="members__panel">
             <h3>Membership history</h3>
             {(member.membership_history ?? []).length === 0 ? (
@@ -524,7 +535,7 @@ export function MemberDetailPage() {
                     <th>Start</th>
                     <th>End</th>
                     <th>Agreed</th>
-                    <th>Outstanding</th>
+                    {canViewPayments && <th>Outstanding</th>}
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -535,7 +546,7 @@ export function MemberDetailPage() {
                       <td>{row.start_date}</td>
                       <td>{row.end_date}</td>
                       <td>{row.agreed_price}</td>
-                      <td>{row.amount_outstanding ?? "—"}</td>
+                      {canViewPayments && <td>{row.amount_outstanding ?? "—"}</td>}
                       <td>{row.status}</td>
                     </tr>
                   ))}
@@ -543,6 +554,7 @@ export function MemberDetailPage() {
               </table>
             )}
           </div>
+          )}
         </>
       )}
     </section>

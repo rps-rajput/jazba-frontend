@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
-import { ApiClientError } from "../../services/apiClient";
+import { usePermission } from "../auth/usePermission";
 import { listMembers } from "../../services/memberService";
 import type { Member, MembershipFilter } from "../../types/members";
 
@@ -20,6 +21,7 @@ const FILTERS: Array<{ value: "" | MembershipFilter; label: string }> = [
 export function MembersPage() {
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
+  const canCreate = usePermission("members.create");
   const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState<Member[]>([]);
   const [q, setQ] = useState(searchParams.get("q") ?? "");
@@ -55,13 +57,7 @@ export function MembersPage() {
       .then((response) => setItems(response.data.items))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : "Unable to load members.",
-        );
+        setError(authorizationErrorMessage(err, "Unable to load members."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -119,9 +115,11 @@ export function MembersPage() {
             </select>
           </div>
         </div>
-        <Link className="members__create" to="/members/new">
-          New member
-        </Link>
+        {canCreate && (
+          <Link className="members__create" to="/members/new">
+            New member
+          </Link>
+        )}
       </div>
 
       {error && <p className="members__error">{error}</p>}

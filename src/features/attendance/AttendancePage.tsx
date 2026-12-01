@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
+import { usePermission } from "../auth/usePermission";
 import { formatTimeInZone, localDateInZone } from "../../lib/gymTime";
-import { ApiClientError } from "../../services/apiClient";
 import { listAttendance } from "../../services/attendanceService";
 import { fetchAttendanceMetrics } from "../../services/metricsService";
 import type {
@@ -27,6 +28,8 @@ export function AttendancePage() {
   const gymId = gym?.id;
   const timeZone = gym?.timezone ?? "Asia/Kolkata";
   const isOwner = gym?.role === "GYM_OWNER";
+  const canRecord = usePermission("attendance.record");
+  const canEdit = usePermission("attendance.edit");
 
   const [date, setDate] = useState(() => localDateInZone(timeZone));
   const [attendanceType, setAttendanceType] = useState<"" | AttendanceType>("");
@@ -72,13 +75,7 @@ export function AttendancePage() {
     reload(controller.signal)
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : "Unable to load attendance.",
-        );
+        setError(authorizationErrorMessage(err, "Unable to load attendance."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -237,7 +234,7 @@ export function AttendancePage() {
                     </td>
                     <td>
                       <div className="attendance__row-actions">
-                        {!row.voided_at && (
+                        {canEdit && !row.voided_at && (
                           <button
                             type="button"
                             className="attendance__button attendance__button--ghost"
@@ -264,23 +261,21 @@ export function AttendancePage() {
           )}
         </div>
 
-        <ManualPunchForm
-          gymId={gymId}
-          onRecorded={() => {
-            void reload().catch((err: unknown) => {
-              setError(
-                err instanceof ApiClientError
-                  ? err.message
-                  : err instanceof Error
-                    ? err.message
-                    : "Unable to refresh attendance.",
-              );
-            });
-          }}
-        />
+        {canRecord && (
+          <ManualPunchForm
+            gymId={gymId}
+            onRecorded={() => {
+              void reload().catch((err: unknown) => {
+                setError(
+                  authorizationErrorMessage(err, "Unable to refresh attendance."),
+                );
+              });
+            }}
+          />
+        )}
       </div>
 
-      {editing && (
+      {editing && canEdit && (
         <EditAttendanceDialog
           gymId={gymId}
           record={editing}

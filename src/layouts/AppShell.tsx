@@ -12,15 +12,24 @@ export function AppShell() {
   const isOwner = role === "GYM_OWNER";
   const showGymNav = !onboardingRequired && Boolean(profile?.current_gym);
   // Hooks must be called unconditionally (no `&&` short-circuit between hook calls).
+  const coreOpsModuleOn = useModuleEnabled("core_ops");
   const expensesModuleOn = useModuleEnabled("expenses");
   const inventoryModuleOn = useModuleEnabled("inventory");
   const reportsModuleOn = useModuleEnabled("financial_reports");
+  const canViewMembers = usePermission("members.view");
+  const canViewAttendance = usePermission("attendance.view");
+  const canViewPlans = usePermission("plans.view");
+  const canViewPayments = usePermission("payments.view");
   const canViewExpenses = usePermission("expenses.view");
   const canViewProducts = usePermission("products.view");
   const canViewRefunds = usePermission("refunds.view");
   const canViewCashFlow = usePermission("reports.cash_flow.view");
   const canViewEarnings = usePermission("reports.earnings.view");
   const canViewValuation = usePermission("reports.inventory_valuation.view");
+  const showMembers = coreOpsModuleOn && canViewMembers;
+  const showAttendance = coreOpsModuleOn && canViewAttendance;
+  const showPlans = coreOpsModuleOn && canViewPlans;
+  const showPayments = coreOpsModuleOn && canViewPayments;
   const showExpenses = expensesModuleOn && canViewExpenses;
   const showProducts = inventoryModuleOn && canViewProducts;
   const showRefunds = expensesModuleOn && canViewRefunds;
@@ -60,30 +69,38 @@ export function AppShell() {
               <NavLink to="/" end className={({ isActive }) => (isActive ? "is-active" : undefined)}>
                 Dashboard
               </NavLink>
-              <NavLink
-                to="/members"
-                className={({ isActive }) => (isActive ? "is-active" : undefined)}
-              >
-                Members
-              </NavLink>
-              <NavLink
-                to="/attendance"
-                className={({ isActive }) => (isActive ? "is-active" : undefined)}
-              >
-                Attendance
-              </NavLink>
-              <NavLink
-                to="/plans"
-                className={({ isActive }) => (isActive ? "is-active" : undefined)}
-              >
-                Plans
-              </NavLink>
-              <NavLink
-                to="/payments/dues"
-                className={({ isActive }) => (isActive ? "is-active" : undefined)}
-              >
-                Payments
-              </NavLink>
+              {showMembers && (
+                <NavLink
+                  to="/members"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Members
+                </NavLink>
+              )}
+              {showAttendance && (
+                <NavLink
+                  to="/attendance"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Attendance
+                </NavLink>
+              )}
+              {showPlans && (
+                <NavLink
+                  to="/plans"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Plans
+                </NavLink>
+              )}
+              {showPayments && (
+                <NavLink
+                  to="/payments/dues"
+                  className={({ isActive }) => (isActive ? "is-active" : undefined)}
+                >
+                  Payments
+                </NavLink>
+              )}
               {showExpenses && (
                 <NavLink
                   to="/expenses"

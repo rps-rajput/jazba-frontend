@@ -127,10 +127,31 @@ describe("AppShell navigation", () => {
     expect(screen.getByRole("link", { name: "Expenses" })).toBeTruthy();
   });
 
-  it("keeps Phase 2 nav visible when core_ops is disabled (M5-1: no FE route guards yet)", () => {
+  it("hides core_ops nav when the module is disabled", () => {
     renderShell(ctx("GYM_OWNER", { modules: { core_ops: false } }));
     for (const name of ["Members", "Attendance", "Plans", "Payments"]) {
-      expect(screen.getByRole("link", { name })).toBeTruthy();
+      expect(screen.queryByRole("link", { name })).toBeNull();
     }
+    expect(screen.getByRole("link", { name: "Billing" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Staff" })).toBeTruthy();
+  });
+
+  it("hides core_ops nav from employees without view grants", () => {
+    renderShell(ctx("GYM_EMPLOYEE", { permissions: [] }));
+    for (const name of ["Members", "Attendance", "Plans", "Payments"]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
+  });
+
+  it("shows only granted core_ops nav to employees", () => {
+    renderShell(
+      ctx("GYM_EMPLOYEE", {
+        permissions: ["members.view", "payments.view"],
+      }),
+    );
+    expect(screen.getByRole("link", { name: "Members" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Payments" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Attendance" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Plans" })).toBeNull();
   });
 });

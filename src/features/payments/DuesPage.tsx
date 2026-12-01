@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
+import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
-import { ApiClientError } from "../../services/apiClient";
+import { usePermission } from "../auth/usePermission";
 import { listPaymentDues } from "../../services/paymentService";
 import type { PaymentDueItem } from "../../types/payments";
 
@@ -11,6 +12,7 @@ import "./PaymentsPage.scss";
 export function DuesPage() {
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
+  const canRecordPayment = usePermission("payments.record");
   const [items, setItems] = useState<PaymentDueItem[]>([]);
   const [loading, setLoading] = useState(Boolean(gymId));
   const [error, setError] = useState<string | null>(null);
@@ -26,13 +28,7 @@ export function DuesPage() {
       .then((response) => setItems(response.data.items))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : "Unable to load dues.",
-        );
+        setError(authorizationErrorMessage(err, "Unable to load dues."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -104,12 +100,16 @@ export function DuesPage() {
                 <td>{row.amount_paid}</td>
                 <td>{row.amount_outstanding}</td>
                 <td>
-                  <Link
-                    className="payments__link"
-                    to={`/members/${row.member_id}?pay=${row.membership_id}`}
-                  >
-                    Record payment
-                  </Link>
+                  {canRecordPayment ? (
+                    <Link
+                      className="payments__link"
+                      to={`/members/${row.member_id}?pay=${row.membership_id}`}
+                    >
+                      Record payment
+                    </Link>
+                  ) : (
+                    "—"
+                  )}
                 </td>
               </tr>
             ))}

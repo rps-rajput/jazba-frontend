@@ -118,6 +118,31 @@ describe("usePermission / useModuleEnabled (M5-1)", () => {
     expect(granted.result.current).toBe(true);
   });
 
+  it("employee with a grant is still denied when the module is disabled", () => {
+    const { result } = renderHook(() => usePermission("members.view"), {
+      wrapper: wrap(
+        {
+          permissions: ["members.view"],
+          modules: { core_ops: false },
+        },
+        "GYM_EMPLOYEE",
+      ),
+    });
+    expect(result.current).toBe(false);
+  });
+
+  it("fails closed when profile has no current gym", () => {
+    const base = profile("GYM_EMPLOYEE");
+    const { result } = renderHook(() => usePermission("members.view"), {
+      wrapper: wrap({
+        profile: { ...base, current_gym: null },
+        permissions: ["members.view"],
+      }),
+    });
+    expect(result.current).toBe(false);
+  });
+
+
   it("useModuleEnabled treats missing core_ops as enabled", () => {
     const missing = renderHook(() => useModuleEnabled("core_ops"), {
       wrapper: wrap({ modules: {} }),

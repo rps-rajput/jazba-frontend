@@ -10,6 +10,8 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { LogoutPage } from "../features/auth/LogoutPage";
 import { RequireAuth } from "../features/auth/RequireAuth";
 import { RequireGuest } from "../features/auth/RequireGuest";
+import { RequireOwner } from "../features/auth/RequireOwner";
+import { RequirePermission } from "../features/auth/RequirePermission";
 import { RequirePlatformAdmin } from "../features/auth/RequirePlatformAdmin";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { SignupPage } from "../features/auth/SignupPage";
@@ -79,18 +81,50 @@ export function AppRouter() {
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
-            <Route path="/members" element={<MembersPage />} />
-            <Route path="/members/new" element={<MemberCreatePage />} />
-            <Route path="/members/:memberId" element={<MemberDetailPage />} />
-            <Route path="/members/:memberId/enroll" element={<MemberEnrollPage />} />
-            <Route path="/attendance" element={<AttendancePage />} />
-            <Route path="/attendance/reports" element={<AttendanceReportsPage />} />
-            <Route path="/attendance/qr" element={<AttendanceQrPage />} />
-            <Route path="/payments/dues" element={<DuesPage />} />
-            <Route path="/payments/history" element={<PaymentsHistoryPage />} />
-            <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />
-            <Route path="/billing" element={<BillingPage />} />
-            <Route path="/billing/invoices/:invoiceId" element={<BillingInvoiceDetailPage />} />
+
+            <Route element={<RequirePermission permission="members.view" />}>
+              <Route path="/members" element={<MembersPage />} />
+              <Route path="/members/:memberId" element={<MemberDetailPage />} />
+            </Route>
+            <Route element={<RequirePermission permission="members.create" />}>
+              <Route path="/members/new" element={<MemberCreatePage />} />
+            </Route>
+            <Route element={<RequirePermission permission="memberships.enroll" />}>
+              <Route
+                path="/members/:memberId/enroll"
+                element={<MemberEnrollPage mode="enroll" />}
+              />
+            </Route>
+            <Route element={<RequirePermission permission="memberships.renew" />}>
+              <Route
+                path="/members/:memberId/renew"
+                element={<MemberEnrollPage mode="renew" />}
+              />
+            </Route>
+
+            <Route element={<RequirePermission permission="attendance.view" />}>
+              <Route path="/attendance" element={<AttendancePage />} />
+              <Route path="/attendance/reports" element={<AttendanceReportsPage />} />
+            </Route>
+            <Route element={<RequireOwner />}>
+              <Route path="/attendance/qr" element={<AttendanceQrPage />} />
+            </Route>
+
+            <Route element={<RequirePermission permission="payments.view" />}>
+              <Route path="/payments/dues" element={<DuesPage />} />
+              <Route path="/payments/history" element={<PaymentsHistoryPage />} />
+              <Route path="/payments/:paymentId/receipt" element={<ReceiptPage />} />
+            </Route>
+
+            <Route element={<RequireOwner />}>
+              <Route path="/billing" element={<BillingPage />} />
+              <Route
+                path="/billing/invoices/:invoiceId"
+                element={<BillingInvoiceDetailPage />}
+              />
+              <Route path="/settings/staff" element={<StaffSettingsPage />} />
+            </Route>
+
             <Route path="/refunds" element={<RefundsPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/expenses" element={<ExpensesListPage />} />
@@ -103,10 +137,15 @@ export function AppRouter() {
             <Route path="/products/sales/new" element={<SaleFormPage />} />
             <Route path="/products/adjustments/new" element={<StockAdjustFormPage />} />
             <Route path="/products/:productId" element={<ProductDetailPage />} />
-            <Route path="/plans" element={<PlansPage />} />
-            <Route path="/plans/new" element={<PlanFormPage />} />
-            <Route path="/plans/:planId" element={<PlanFormPage />} />
-            <Route path="/settings/staff" element={<StaffSettingsPage />} />
+
+            <Route element={<RequirePermission permission="plans.view" />}>
+              <Route path="/plans" element={<PlansPage />} />
+            </Route>
+            <Route element={<RequireOwner />}>
+              <Route path="/plans/new" element={<PlanFormPage />} />
+              <Route path="/plans/:planId" element={<PlanFormPage />} />
+            </Route>
+
             <Route path="/platform" element={<RequirePlatformAdmin />}>
               <Route element={<PlatformLayout />}>
                 <Route index element={<PlatformDashboardPage />} />

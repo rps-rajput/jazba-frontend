@@ -37,7 +37,8 @@ export type Member = {
   created_by_user_id: string | null;
   created_at: string | null;
   updated_at: string | null;
-  current_membership: MembershipSummary | null;
+  /** Present only when caller has memberships.view (or implying grant / owner). */
+  current_membership?: MembershipSummary | null;
   membership_history?: MembershipSummary[];
 };
 
