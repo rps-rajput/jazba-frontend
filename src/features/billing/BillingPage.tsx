@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useSearchParams } from "react-router-dom";
 
+import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
 import { formatDateInZone } from "../../lib/gymTime";
-import { ApiClientError } from "../../services/apiClient";
 import {
   fetchBillingSummary,
   listBillingInvoices,
@@ -66,13 +66,7 @@ export function BillingPage() {
     load(controller.signal)
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : "Unable to load billing.",
-        );
+        setError(authorizationErrorMessage(err, "Unable to load billing."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -120,13 +114,7 @@ export function BillingPage() {
               setError(null);
               load()
                 .catch((err: unknown) => {
-                  setError(
-                    err instanceof ApiClientError
-                      ? err.message
-                      : err instanceof Error
-                        ? err.message
-                        : "Unable to load billing.",
-                  );
+                  setError(authorizationErrorMessage(err, "Unable to load billing."));
                 })
                 .finally(() => setLoading(false));
             }}

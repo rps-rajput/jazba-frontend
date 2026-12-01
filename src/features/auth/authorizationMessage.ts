@@ -12,9 +12,15 @@ export function authorizationErrorMessage(err: unknown, fallback: string): strin
     if (err.code === "OWNER_REQUIRED") {
       return "Only the gym owner can perform this action.";
     }
+    if (err.code === "NETWORK_ERROR") {
+      return err.message || "Unable to reach the API. Check that the backend is running and reachable.";
+    }
     return err.message || fallback;
   }
   if (err instanceof Error && err.message) {
+    if (/failed to fetch|networkerror|load failed|network request failed/i.test(err.message)) {
+      return "Unable to reach the API. Check that the backend is running and reachable.";
+    }
     return err.message;
   }
   return fallback;

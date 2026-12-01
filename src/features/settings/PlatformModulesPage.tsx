@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
 import {
   fetchPlatformGyms,
@@ -17,6 +18,7 @@ export function PlatformModulesPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isPlatformAdmin) {
@@ -31,7 +33,9 @@ export function PlatformModulesPage() {
         if (res.data.items[0]) setSelectedGymId(res.data.items[0].id);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load gyms.");
+        if (!cancelled) {
+          setError(authorizationErrorMessage(err, "Unable to load gyms."));
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -60,18 +64,25 @@ export function PlatformModulesPage() {
       setError("Reason is required before changing modules.");
       return;
     }
+    const current = selected.modules.find((module) => module.key === key);
+    if (!current) {
+      setError(`Unknown module: ${key}`);
+      return;
+    }
+    setSavingKey(key);
     try {
+      // Send only the toggled module. Backend upserts per key; sending the full
+      // catalogue forced inserts for keys not yet persisted (e.g. core_ops) and
+      // failed on databases that have not applied the matching CHECK migration.
       const result = await updateGymModules(selected.id, {
         reason: reason.trim(),
-        modules: selected.modules.map((module) =>
-          module.key === key
-            ? { key, enabled, usage_limit: module.usage_limit }
-            : {
-                key: module.key,
-                enabled: module.enabled,
-                usage_limit: module.usage_limit,
-              },
-        ),
+        modules: [
+          {
+            key,
+            enabled,
+            usage_limit: current.usage_limit,
+          },
+        ],
       });
       setGyms((prev) =>
         prev.map((gym) =>
@@ -80,7 +91,9 @@ export function PlatformModulesPage() {
       );
       setMessage("Modules updated.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed.");
+      setError(authorizationErrorMessage(err, "Update failed."));
+    } finally {
+      setSavingKey(null);
     }
   }
 
@@ -121,8 +134,16 @@ export function PlatformModulesPage() {
                   {module.usage_limit != null ? ` · limit ${module.usage_limit}` : ""}
                 </span>
               </div>
-              <button type="button" onClick={() => void toggleModule(module.key, !module.enabled)}>
-                {module.enabled ? "Disable" : "Enable"}
+              <button
+                type="button"
+                disabled={savingKey === module.key}
+                onClick={() => void toggleModule(module.key, !module.enabled)}
+              >
+                {savingKey === module.key
+                  ? "Saving…"
+                  : module.enabled
+                    ? "Disable"
+                    : "Enable"}
               </button>
             </li>
           ))}

@@ -25,6 +25,18 @@ describe("authorizationErrorMessage", () => {
     ).toMatch(/gym owner/i);
   });
 
+  it("maps network failures away from raw Failed to fetch", () => {
+    expect(
+      authorizationErrorMessage(
+        new ApiClientError(0, "NETWORK_ERROR", "Unable to reach the API. Check that the backend is running and reachable."),
+        "fallback",
+      ),
+    ).toMatch(/Unable to reach the API/i);
+    expect(authorizationErrorMessage(new Error("Failed to fetch"), "fallback")).toMatch(
+      /Unable to reach the API/i,
+    );
+  });
+
   it("falls back for unknown errors", () => {
     expect(authorizationErrorMessage(new Error("boom"), "fallback")).toBe("boom");
     expect(authorizationErrorMessage({}, "fallback")).toBe("fallback");
