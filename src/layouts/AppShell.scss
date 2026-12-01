@@ -79,3 +79,22 @@
 .app-shell__main {
   max-width: 840px;
 }
+
+.access-denied {
+  display: grid;
+  gap: var(--jazba-space-3);
+  max-width: 36rem;
+}
+
+.access-denied h2 {
+  margin: 0;
+}
+
+.access-denied p {
+  margin: 0;
+  color: var(--jazba-color-muted);
+}
+
+.access-denied a {
+  color: var(--jazba-color-accent);
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "../auth/useAuth";
+import { defaultInvitePermissionSelection } from "../auth/coreOpsBaseline";
 import {
   deactivateStaff,
   fetchPermissionsCatalogue,
@@ -12,6 +13,7 @@ import {
   type StaffMember,
 } from "../../services/staffService";
 import { ApiClientError } from "../../services/apiClient";
+import { CoreOpsPermissionEditor } from "./CoreOpsPermissionEditor";
 
 import "./SettingsPages.scss";
 
@@ -37,6 +39,7 @@ export function StaffSettingsPage() {
     ]);
     setStaff(staffRes.data);
     setCatalogue(catRes.data);
+    setSelected(defaultInvitePermissionSelection(catRes.data.permissions));
   }
 
   useEffect(() => {
@@ -92,7 +95,6 @@ export function StaffSettingsPage() {
       });
       setEmail("");
       setFullName("");
-      setSelected([]);
       setMessage(
         result.data.invite_email_sent
           ? "Invitation created and email sent."
@@ -116,7 +118,8 @@ export function StaffSettingsPage() {
     <div className="settings-page">
       <h2>Staff accounts</h2>
       <p className="settings-page__intro">
-        Invite one employee by email and grant Phase 3B permissions. Active and invited seats count
+        Invite one employee by email. Core gym operations permissions are selected by default; you
+        may adjust Phase 3B and core_ops grants before sending. Active and invited seats count
         toward the staff limit.
       </p>
       {loading && <p>Loading…</p>}
@@ -175,7 +178,21 @@ export function StaffSettingsPage() {
                   <span>
                     {member.email} · {member.status}
                   </span>
-                  <span>{member.permissions.join(", ") || "No Phase 3B permissions"}</span>
+                  <span>
+                    {member.permissions.join(", ") || "No stored permissions"}
+                  </span>
+                  <CoreOpsPermissionEditor
+                    gymId={gymId}
+                    member={member}
+                    catalogue={catalogue}
+                    onSaved={(updated) =>
+                      setStaff((prev) =>
+                        prev.map((row) => (row.id === updated.id ? updated : row)),
+                      )
+                    }
+                    onError={setError}
+                    onMessage={setMessage}
+                  />
                 </div>
                 <div className="settings-page__actions">
                   {member.status === "invited" && (

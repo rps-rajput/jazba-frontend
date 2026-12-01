@@ -75,16 +75,16 @@ function renderShell(value: AuthContextValue) {
 describe("AppShell navigation", () => {
   afterEach(() => cleanup());
 
-  it("shows all Phase 3B links and Staff to an owner", () => {
+  it("shows all Phase 3B links, Billing, and Staff to an owner", () => {
     renderShell(ctx("GYM_OWNER"));
-    for (const name of ["Expenses", "Refunds", "Products", "Reports", "Staff"]) {
+    for (const name of ["Expenses", "Refunds", "Products", "Reports", "Billing", "Staff"]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
     }
   });
 
-  it("hides Phase 3B links and Staff from an employee without grants", () => {
+  it("hides Phase 3B links, Billing, and Staff from an employee without grants", () => {
     renderShell(ctx("GYM_EMPLOYEE"));
-    for (const name of ["Expenses", "Refunds", "Products", "Reports", "Staff"]) {
+    for (const name of ["Expenses", "Refunds", "Products", "Reports", "Billing", "Staff"]) {
       expect(screen.queryByRole("link", { name })).toBeNull();
     }
   });
@@ -94,7 +94,22 @@ describe("AppShell navigation", () => {
     expect(screen.getByRole("link", { name: "Expenses" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Reports" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Products" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Billing" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Staff" })).toBeNull();
+  });
+
+  it("shows Platform navigation for a platform admin", () => {
+    renderShell(
+      ctx("GYM_OWNER", {
+        isPlatformAdmin: true,
+        profile: {
+          ...profile("GYM_OWNER"),
+          is_platform_admin: true,
+          user: { ...profile("GYM_OWNER").user, is_platform_admin: true },
+        },
+      }),
+    );
+    expect(screen.getByRole("link", { name: "Platform" })).toBeTruthy();
   });
 
   it("hides module links for an owner when the module is disabled, and re-enables on toggle", () => {
@@ -110,5 +125,33 @@ describe("AppShell navigation", () => {
       </AuthContext.Provider>,
     );
     expect(screen.getByRole("link", { name: "Expenses" })).toBeTruthy();
+  });
+
+  it("hides core_ops nav when the module is disabled", () => {
+    renderShell(ctx("GYM_OWNER", { modules: { core_ops: false } }));
+    for (const name of ["Members", "Attendance", "Plans", "Payments"]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
+    expect(screen.getByRole("link", { name: "Billing" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Staff" })).toBeTruthy();
+  });
+
+  it("hides core_ops nav from employees without view grants", () => {
+    renderShell(ctx("GYM_EMPLOYEE", { permissions: [] }));
+    for (const name of ["Members", "Attendance", "Plans", "Payments"]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
+  });
+
+  it("shows only granted core_ops nav to employees", () => {
+    renderShell(
+      ctx("GYM_EMPLOYEE", {
+        permissions: ["members.view", "payments.view"],
+      }),
+    );
+    expect(screen.getByRole("link", { name: "Members" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Payments" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Attendance" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Plans" })).toBeNull();
   });
 });

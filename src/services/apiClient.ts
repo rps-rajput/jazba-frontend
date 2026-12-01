@@ -49,6 +49,17 @@ function validationFieldMessages(details: unknown[]): string {
   return parts.join("; ");
 }
 
+function networkErrorMessage(err: unknown): string {
+  if (err instanceof DOMException && err.name === "AbortError") {
+    return "Request was cancelled.";
+  }
+  const raw = err instanceof Error ? err.message : "";
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(raw)) {
+    return "Unable to reach the API. Check that the backend is running and reachable.";
+  }
+  return raw || "Unable to reach the API.";
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiSuccess<T>> {
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -64,12 +75,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${env.apiBaseUrl}${path}`, {
-    method: options.method ?? "GET",
-    headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    signal: options.signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${env.apiBaseUrl}${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+    });
+  } catch (err) {
+    throw new ApiClientError(0, "NETWORK_ERROR", networkErrorMessage(err));
+  }
 
   const payload = (await response.json().catch(() => null)) as ApiSuccess<T> | ApiErrorBody | null;
 
