@@ -126,6 +126,8 @@ describe("StaffSettingsPage invite defaults (M5-2)", () => {
       </AuthContext.Provider>,
     );
 
+    await user.click(screen.getByRole("button", { name: "Invite employee" }));
+
     await waitFor(() => {
       expect(
         screen.getByRole("checkbox", { name: "members.view" }),
@@ -178,6 +180,8 @@ describe("StaffSettingsPage invite defaults (M5-2)", () => {
         <StaffSettingsPage />
       </AuthContext.Provider>,
     );
+
+    await user.click(screen.getByRole("button", { name: "Invite employee" }));
 
     await waitFor(() => {
       expect(

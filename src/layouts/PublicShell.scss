@@ -10,23 +10,19 @@
   margin-bottom: var(--jazba-space-4);
 }
 
-.public-shell__eyebrow {
-  margin: 0;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  color: var(--jazba-color-muted);
-}
-
-.public-shell__brand {
-  margin: var(--jazba-space-1) 0 0;
-  font-size: clamp(2.25rem, 5vw, 3.25rem);
-  font-weight: 700;
+.public-shell__logo {
+  width: 6rem;
+  height: 6rem;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+  display: block;
+  margin: 0 auto;
 }
 
 .public-shell__tagline {
-  margin: var(--jazba-space-2) 0 0;
-  color: var(--jazba-color-muted);
+  margin: var(--jazba-space-3) 0 0;
+  color: var(--jazba-neutral-muted);
 }
 
 .public-shell__main {

@@ -10,13 +10,16 @@ import type { Member } from "../../types/members";
 type Props = {
   gymId: string;
   onRecorded: (result: ManualPunchResult) => void;
+  onCancel?: () => void;
+  /** Flatten card chrome when rendered inside Modal. */
+  embedded?: boolean;
 };
 
 function datetimeLocalToIso(value: string): string {
   return new Date(value).toISOString();
 }
 
-export function ManualPunchForm({ gymId, onRecorded }: Props) {
+export function ManualPunchForm({ gymId, onRecorded, onCancel, embedded = false }: Props) {
   const [members, setMembers] = useState<Member[]>([]);
   const [memberId, setMemberId] = useState("");
   const [attendanceType, setAttendanceType] = useState<"" | AttendanceType>("");
@@ -94,8 +97,23 @@ export function ManualPunchForm({ gymId, onRecorded }: Props) {
   }
 
   return (
-    <form className="attendance__form" onSubmit={onSubmit}>
-      <h3>Manual punch</h3>
+    <form
+      className={`attendance__form${embedded ? " attendance__form--embedded" : ""}`}
+      onSubmit={onSubmit}
+    >
+      {!embedded && (
+        <div className="attendance__form-head">
+          <h3>Record punch</h3>
+          <p className="attendance__form-hint">
+            Manual IN/OUT for counter use. Optional time within last 7 days.
+          </p>
+        </div>
+      )}
+      {embedded && (
+        <p className="attendance__form-hint attendance__form-hint--modal">
+          Manual IN/OUT for counter use. Optional time within last 7 days.
+        </p>
+      )}
       {error && <p className="attendance__error">{error}</p>}
       {message && <p className="attendance__success">{message}</p>}
 
@@ -116,30 +134,32 @@ export function ManualPunchForm({ gymId, onRecorded }: Props) {
         </select>
       </div>
 
-      <div className="attendance__field">
-        <label htmlFor="manual-type">Attendance type</label>
-        <select
-          id="manual-type"
-          required
-          value={attendanceType}
-          onChange={(event) => setAttendanceType(event.target.value as "" | AttendanceType)}
-        >
-          <option value="" disabled>
-            Select IN or OUT
-          </option>
-          <option value="in">IN</option>
-          <option value="out">OUT</option>
-        </select>
-      </div>
+      <div className="attendance__form-row">
+        <div className="attendance__field">
+          <label htmlFor="manual-type">Attendance type</label>
+          <select
+            id="manual-type"
+            required
+            value={attendanceType}
+            onChange={(event) => setAttendanceType(event.target.value as "" | AttendanceType)}
+          >
+            <option value="" disabled>
+              Select IN or OUT
+            </option>
+            <option value="in">IN</option>
+            <option value="out">OUT</option>
+          </select>
+        </div>
 
-      <div className="attendance__field">
-        <label htmlFor="manual-time">Punch time (optional, last 7 days)</label>
-        <input
-          id="manual-time"
-          type="datetime-local"
-          value={punchedAtLocal}
-          onChange={(event) => setPunchedAtLocal(event.target.value)}
-        />
+        <div className="attendance__field">
+          <label htmlFor="manual-time">Punch time (optional, last 7 days)</label>
+          <input
+            id="manual-time"
+            type="datetime-local"
+            value={punchedAtLocal}
+            onChange={(event) => setPunchedAtLocal(event.target.value)}
+          />
+        </div>
       </div>
 
       <div className="attendance__field">
@@ -152,9 +172,16 @@ export function ManualPunchForm({ gymId, onRecorded }: Props) {
         />
       </div>
 
-      <button className="attendance__submit" type="submit" disabled={submitting}>
-        {submitting ? "Recording…" : "Record punch"}
-      </button>
+      <div className={`attendance__actions${embedded ? "" : " attendance__actions--stack"}`}>
+        {onCancel && (
+          <button type="button" className="button button--secondary" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+        <button className="button" type="submit" disabled={submitting}>
+          {submitting ? "Recording…" : "Record punch"}
+        </button>
+      </div>
     </form>
   );
 }

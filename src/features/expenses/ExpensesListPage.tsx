@@ -1,21 +1,27 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
+import { Modal } from "../../components/Modal";
 import { useAuth } from "../auth/useAuth";
 import { useModuleEnabled, usePermission } from "../auth/usePermission";
 import { ApiClientError } from "../../services/apiClient";
+import { useIsPhone } from "../../lib/useIsPhone";
 import { listExpenseCategories, listExpenses } from "../../services/expenseService";
 import type { Expense, ExpenseCategory } from "../../types/expenses";
+import { ExpenseForm } from "./ExpenseForm";
 
 import "./ExpensesPage.scss";
 
 export function ExpensesListPage() {
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
+  const timezone = profile?.current_gym?.timezone ?? "Asia/Kolkata";
   const canView = usePermission("expenses.view");
   const canCreate = usePermission("expenses.create");
   const canManageCategories = usePermission("expenses.categories.manage");
   const moduleOn = useModuleEnabled("expenses");
+  const navigate = useNavigate();
+  const isPhone = useIsPhone();
 
   const [items, setItems] = useState<Expense[]>([]);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
@@ -26,6 +32,8 @@ export function ExpensesListPage() {
   const [to, setTo] = useState("");
   const [loading, setLoading] = useState(Boolean(gymId));
   const [error, setError] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     if (!gymId || !canView || !moduleOn) {
@@ -68,7 +76,7 @@ export function ExpensesListPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [gymId, canView, moduleOn, categoryId, status, from, to]);
+  }, [gymId, canView, moduleOn, categoryId, status, from, to, reloadToken]);
 
   if (!gymId) {
     return (
@@ -94,8 +102,8 @@ export function ExpensesListPage() {
         <div>
           <h2>Expenses</h2>
           <p className="expenses__intro">
-            Operating cash expenses only. Equipment for gym use belongs here; resale stock
-            belongs under Products.
+            Operating cash expenses only. Equipment for gym use belongs here; resale stock belongs
+            under Products.
           </p>
         </div>
         <div className="expenses__actions">
@@ -105,9 +113,9 @@ export function ExpensesListPage() {
             </Link>
           )}
           {canCreate && (
-            <Link className="button" to="/expenses/new">
+            <button type="button" className="button" onClick={() => setShowCreate(true)}>
               Add expense
-            </Link>
+            </button>
           )}
         </div>
       </div>
@@ -142,45 +150,108 @@ export function ExpensesListPage() {
         </label>
       </div>
 
-      {error && <p className="expenses__error" role="alert">{error}</p>}
+      {error && (
+        <p className="expenses__error" role="alert">
+          {error}
+        </p>
+      )}
       <p className="expenses__total">Operating total (non-voided): ₹{total}</p>
       {loading ? (
         <p className="expenses__muted">Loading…</p>
       ) : items.length === 0 ? (
         <p className="expenses__empty">No expenses match these filters.</p>
       ) : (
-        <table className="expenses__table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Title</th>
-              <th>Category</th>
-              <th>Amount</th>
-              <th>Method</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td>{item.expense_date}</td>
-                <td>
-                  <Link to={`/expenses/${item.id}`}>{item.title}</Link>
-                </td>
-                <td>{item.category?.display_name ?? "—"}</td>
-                <td>₹{item.amount}</td>
-                <td>{item.method}</td>
-                <td>
-                  <span
-                    className={`expenses__status${item.status === "voided" ? " is-voided" : ""}`}
-                  >
-                    {item.status}
-                  </span>
-                </td>
+        <>
+        {isPhone && (
+        <ul className="jazba-cards expenses__cards">
+          {items.map((item) => (
+            <li key={item.id} className="jazba-card">
+              <div className="jazba-card__title">
+                <Link className="expenses__link" to={`/expenses/${item.id}`}>
+                  {item.title}
+                </Link>
+                <span
+                  className={`expenses__status${item.status === "voided" ? " is-voided" : ""}`}
+                >
+                  {item.status}
+                </span>
+              </div>
+              <div className="jazba-card__meta">{item.expense_date}</div>
+              <dl>
+                <div className="jazba-card__row">
+                  <dt>Category</dt>
+                  <dd>{item.category?.display_name ?? "—"}</dd>
+                </div>
+                <div className="jazba-card__row">
+                  <dt>Amount</dt>
+                  <dd className="expenses__amount">₹{item.amount}</dd>
+                </div>
+                <div className="jazba-card__row">
+                  <dt>Method</dt>
+                  <dd>{item.method}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+        )}
+        {!isPhone && (
+        <div className="expenses__table-wrap jazba-desktop-table">
+          <table className="expenses__table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.expense_date}</td>
+                  <td>
+                    <Link className="expenses__link" to={`/expenses/${item.id}`}>
+                      {item.title}
+                    </Link>
+                  </td>
+                  <td>{item.category?.display_name ?? "—"}</td>
+                  <td className="expenses__amount">₹{item.amount}</td>
+                  <td>{item.method}</td>
+                  <td>
+                    <span
+                      className={`expenses__status${item.status === "voided" ? " is-voided" : ""}`}
+                    >
+                      {item.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        )}
+        </>
+      )}
+
+      {showCreate && canCreate && (
+        <Modal title="Add expense" size="lg" onClose={() => setShowCreate(false)}>
+          <ExpenseForm
+            gymId={gymId}
+            timezone={timezone}
+            onCancel={() => setShowCreate(false)}
+            onSaved={(expense) => {
+              setShowCreate(false);
+              if (expense.id) {
+                navigate(`/expenses/${expense.id}`);
+              } else {
+                setReloadToken((value) => value + 1);
+              }
+            }}
+          />
+        </Modal>
       )}
     </section>
   );

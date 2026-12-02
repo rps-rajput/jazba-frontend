@@ -126,7 +126,7 @@ describe("CoreOpsPermissionEditor", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Edit core ops permissions" }),
+      screen.getByRole("button", { name: /Edit core ops permissions/i }),
     );
     expect(screen.getByRole("checkbox", { name: "members.view" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "members.create" })).toBeChecked();
@@ -167,7 +167,7 @@ describe("CoreOpsPermissionEditor", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Edit core ops permissions" }),
+      screen.getByRole("button", { name: /Edit core ops permissions/i }),
     );
     await user.click(screen.getByRole("checkbox", { name: "members.view" }));
     await user.click(screen.getByRole("checkbox", { name: "members.create" }));
@@ -197,7 +197,7 @@ describe("CoreOpsPermissionEditor", () => {
       </AuthContext.Provider>,
     );
     await user.click(
-      screen.getByRole("button", { name: "Edit core ops permissions" }),
+      screen.getByRole("button", { name: /Edit core ops permissions/i }),
     );
     expect(
       screen.getByText(/Core gym operations module is disabled/i),
@@ -228,7 +228,7 @@ describe("CoreOpsPermissionEditor", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Edit core ops permissions" }),
+      screen.getByRole("button", { name: /Edit core ops permissions/i }),
     );
     for (const key of CORE_OPS_BASELINE_PERMISSION_KEYS) {
       expect(screen.getByRole("checkbox", { name: key })).toBeTruthy();

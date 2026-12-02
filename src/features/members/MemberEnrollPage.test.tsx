@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,6 +65,8 @@ const member = {
   membership_history: [membership],
 };
 
+const freshMember = { ...member, current_membership: null, membership_history: [] };
+
 function renderOp(
   mode: "enroll" | "renew",
   permissions: string[],
@@ -126,6 +128,7 @@ describe("MemberEnrollPage enroll vs renew", () => {
 
   it("enroll-only employee can enroll and calls enrollMembership only", async () => {
     const user = userEvent.setup();
+    fetchMember.mockResolvedValue({ data: freshMember, meta: {} });
     renderOp("enroll", ["memberships.enroll"], "/members/m1/enroll");
     expect(await screen.findByRole("heading", { name: /Enroll member/i })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Enroll$/i }));
@@ -151,6 +154,54 @@ describe("MemberEnrollPage enroll vs renew", () => {
       );
     });
     expect(enrollMembership).not.toHaveBeenCalled();
+  });
+
+  it("enroll for a member with a live plan points to Upgrade instead of the form", async () => {
+    renderOp("enroll", ["memberships.enroll"], "/members/m1/enroll");
+    expect(await screen.findByTestId("enroll-already-enrolled")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Upgrade plan/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Enroll$/i })).toBeNull();
+    expect(enrollMembership).not.toHaveBeenCalled();
+  });
+
+  it("renew defaults to the day after the current plan ends and has no membership dropdown", async () => {
+    const future = {
+      ...membership,
+      start_date: "2099-01-01",
+      end_date: "2099-01-31",
+      status: "active",
+    };
+    fetchMember.mockResolvedValue({
+      data: { ...member, current_membership: future, membership_history: [future] },
+      meta: {},
+    });
+    renderOp("renew", ["memberships.renew"], "/members/m1/renew");
+    await screen.findByRole("heading", { name: /Renew membership/i });
+    expect(screen.queryByLabelText(/Membership to renew/i)).toBeNull();
+    expect((screen.getByLabelText(/Start date/i) as HTMLInputElement).value).toBe("2099-02-01");
+    // Same plan is allowed because it starts after the current one ends.
+    const planSelect = screen.getByLabelText(/^Plan$/i) as HTMLSelectElement;
+    expect(planSelect.value).toBe("p1");
+    expect(screen.queryByTestId("renew-overlap-hint")).toBeNull();
+  });
+
+  it("renew with a start before the live plan ends warns and offers Upgrade", async () => {
+    const future = {
+      ...membership,
+      start_date: "2099-01-01",
+      end_date: "2099-01-31",
+      status: "active",
+    };
+    fetchMember.mockResolvedValue({
+      data: { ...member, current_membership: future, membership_history: [future] },
+      meta: {},
+    });
+    renderOp("renew", ["memberships.renew", "memberships.enroll"], "/members/m1/renew");
+    await screen.findByRole("heading", { name: /Renew membership/i });
+    const start = screen.getByLabelText(/Start date/i);
+    fireEvent.change(start, { target: { value: "2099-01-10" } });
+    expect(await screen.findByTestId("renew-overlap-hint")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Renew$/i }).hasAttribute("disabled")).toBe(true);
   });
 
   it("employee with both permissions can access both operations", async () => {

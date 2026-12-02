@@ -1,0 +1,139 @@
+@use "../styles/breakpoints" as bp;
+
+.jazba-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--jazba-space-4);
+  padding-top: max(var(--jazba-space-4), env(safe-area-inset-top));
+  padding-bottom: max(var(--jazba-space-4), env(safe-area-inset-bottom));
+}
+
+.jazba-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  background: rgba(26, 20, 40, 0.52);
+}
+
+.jazba-modal__card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 28rem);
+  max-height: min(92vh, 52rem);
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: var(--jazba-radius);
+  background: var(--jazba-neutral-surface);
+  color: var(--jazba-neutral-text);
+  box-shadow: 0 18px 48px rgba(var(--jazba-primary-rgb), 0.18);
+}
+
+.jazba-modal__card--sm {
+  width: min(100%, 24rem);
+}
+
+.jazba-modal__card--md {
+  width: min(100%, 28rem);
+}
+
+.jazba-modal__card--lg {
+  width: min(100%, 44rem);
+}
+
+.jazba-modal__card--xl {
+  width: min(100%, 52rem);
+}
+
+.jazba-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--jazba-space-3);
+  padding: var(--jazba-space-4) var(--jazba-space-4) var(--jazba-space-3);
+  border-bottom: 1px solid var(--jazba-neutral-border);
+  flex-shrink: 0;
+}
+
+.jazba-modal__title {
+  margin: 0;
+  font-family: var(--jazba-font-display);
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--jazba-neutral-text);
+}
+
+.jazba-modal__close {
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.jazba-modal__body {
+  overflow: auto;
+  padding: var(--jazba-space-4);
+}
+
+.jazba-modal__body .platform__actions,
+.jazba-modal__body .members__actions,
+.jazba-modal__body .settings-page__actions--end,
+.jazba-modal__body .inventory__actions--end,
+.jazba-modal__body .expenses__actions--end,
+.jazba-modal__body .plans__actions--end,
+.jazba-modal__body .dashboard__customize-actions,
+.jazba-modal__body .dashboard-dues__footer {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  margin-top: var(--jazba-space-3);
+  padding-top: var(--jazba-space-3);
+  background: var(--jazba-neutral-surface);
+}
+
+@media (max-width: bp.$sm-max) {
+  .jazba-modal {
+    padding: var(--jazba-space-2);
+    padding-top: max(var(--jazba-space-2), env(safe-area-inset-top));
+    padding-bottom: max(var(--jazba-space-2), env(safe-area-inset-bottom));
+    align-items: stretch;
+  }
+
+  .jazba-modal__card,
+  .jazba-modal__card--sm,
+  .jazba-modal__card--md,
+  .jazba-modal__card--lg,
+  .jazba-modal__card--xl {
+    width: 100%;
+    max-height: min(96vh, 100%);
+    border-radius: var(--jazba-radius-sm);
+  }
+
+  .jazba-modal__header,
+  .jazba-modal__body {
+    padding: var(--jazba-space-3);
+  }
+
+  .jazba-modal__body .platform__actions,
+  .jazba-modal__body .members__actions,
+  .jazba-modal__body .settings-page__actions--end,
+  .jazba-modal__body .inventory__actions--end,
+  .jazba-modal__body .expenses__actions--end,
+  .jazba-modal__body .plans__actions--end,
+  .jazba-modal__body .dashboard__customize-actions,
+  .jazba-modal__body .dashboard-dues__footer {
+    flex-wrap: wrap;
+  }
+
+  .jazba-modal__body .button {
+    flex: 1 1 auto;
+  }
+}

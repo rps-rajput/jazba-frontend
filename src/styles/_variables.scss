@@ -1,0 +1,117 @@
+// =============================================================================
+// JAZBA design tokens — single source of truth (UI-M0)
+// =============================================================================
+// Usage:
+// - Canonical primary brand: --jazba-primary (#100337)
+// - Chrome (header/sidebar): solid --jazba-chrome-bg
+// - Button tokens: .button variants in global.scss
+// - Neutrals (--jazba-neutral-*): content area from UI-M1 onward
+// - Legacy --jazba-color-*: migrate per module; do not delete until UI-M15
+// Change brand colors here only — avoid hardcoding hex in components.
+// =============================================================================
+
+:root {
+  /* —— Brand primary (FINAL) —— */
+  --jazba-primary: #100337;
+  --jazba-primary-rgb: 16, 3, 55;
+  --jazba-primary-start: var(--jazba-primary);
+  /* Optional accent only — not chrome */
+  --jazba-primary-end: #e60b09;
+  --jazba-gradient-primary: linear-gradient(
+    90deg,
+    var(--jazba-primary-start) 0%,
+    var(--jazba-primary-end) 100%
+  );
+
+  /* —— Brand secondary —— */
+  --jazba-secondary-start: #a89ad1;
+  --jazba-secondary-end: #e60b09;
+  --jazba-gradient-secondary: linear-gradient(
+    90deg,
+    var(--jazba-secondary-start) 0%,
+    var(--jazba-secondary-end) 100%
+  );
+
+  /* —— App chrome —— */
+  --jazba-chrome-sidebar: var(--jazba-primary); /* #100337 */
+  --jazba-chrome-header: #1e0b5c; /* one shade lighter than sidebar */
+  --jazba-chrome-bg: var(--jazba-chrome-sidebar); /* legacy alias */
+  --jazba-chrome-nav-hover: rgba(255, 255, 255, 0.14);
+  --jazba-chrome-nav-active: rgba(168, 154, 209, 0.35);
+
+  /* —— On-brand (text/icons on chrome) —— */
+  --jazba-on-brand: #ffffff;
+  --jazba-on-brand-muted: rgba(255, 255, 255, 0.78);
+
+  /* —— Target neutrals (light content; consume from UI-M1+) —— */
+  --jazba-neutral-bg: #f7f5fb;
+  --jazba-neutral-surface: #ffffff;
+  --jazba-neutral-border: #e4dfee;
+  --jazba-neutral-text: #1a1428;
+  --jazba-neutral-muted: #6b6478;
+  --jazba-neutral-disabled: #c8c2d4;
+
+  /* —— Semantic —— */
+  --jazba-color-danger: #b42318;
+  --jazba-color-success: #027a48;
+  --jazba-color-warning: #9a6700;
+
+  /* —— Buttons: primary (Save / Create) — solid brand fill by default —— */
+  --jazba-btn-primary-bg: var(--jazba-primary);
+  --jazba-btn-primary-color: var(--jazba-on-brand);
+  --jazba-btn-primary-border: var(--jazba-primary);
+  --jazba-btn-primary-hover-bg: var(--jazba-chrome-header);
+  --jazba-btn-primary-hover-color: var(--jazba-on-brand);
+  --jazba-btn-primary-hover-border: var(--jazba-chrome-header);
+  --jazba-btn-primary-disabled-opacity: 0.55;
+
+  /* —— Buttons: secondary (Cancel) —— */
+  --jazba-btn-secondary-bg: transparent;
+  --jazba-btn-secondary-color: var(--jazba-primary);
+  --jazba-btn-secondary-border: var(--jazba-secondary-start);
+  --jazba-btn-secondary-hover-bg: rgba(var(--jazba-primary-rgb), 0.08);
+  --jazba-btn-secondary-hover-color: var(--jazba-primary);
+  --jazba-btn-secondary-hover-border: var(--jazba-primary);
+  --jazba-btn-secondary-disabled-opacity: 0.55;
+
+  /* —— Buttons: ghost / danger —— */
+  --jazba-btn-ghost-bg: transparent;
+  --jazba-btn-ghost-color: var(--jazba-primary);
+  --jazba-btn-ghost-border: var(--jazba-neutral-border);
+  --jazba-btn-ghost-hover-bg: var(--jazba-primary);
+  --jazba-btn-ghost-hover-color: var(--jazba-on-brand);
+  --jazba-btn-ghost-hover-border: var(--jazba-primary);
+  --jazba-btn-danger-bg: var(--jazba-color-danger);
+  --jazba-btn-danger-color: #ffffff;
+  --jazba-btn-danger-border: var(--jazba-color-danger);
+  --jazba-btn-danger-hover-bg: #912018;
+
+  /* —— Focus —— */
+  --jazba-focus-ring: 0 0 0 3px rgba(var(--jazba-primary-rgb), 0.35);
+
+  /* —— Typography / shape / space —— */
+  --jazba-font-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --jazba-font-display: var(--jazba-font-sans);
+  --jazba-radius: 12px;
+  --jazba-radius-sm: 8px;
+  --jazba-space-1: 0.25rem;
+  --jazba-space-2: 0.5rem;
+  --jazba-space-3: 1rem;
+  --jazba-space-4: 1.5rem;
+  --jazba-space-5: 2.5rem;
+
+  /* —— Breakpoints (CSS vars unused in @media; Sass mirrors in _breakpoints.scss) —— */
+  /* sm 640 — phone: stack forms, full-width CTAs, card lists */
+  /* md 960 — tablet/phone chrome: drawer; collapse 2-col layouts (query max-width: 959px) */
+  /* lg 1200 — optional wide platform */
+  --jazba-bp-sm: 640px;
+  --jazba-bp-md: 960px;
+  --jazba-bp-lg: 1200px;
+
+  /* —— Legacy page colors (dark prototype) — migrate per-module in UI-M1+ —— */
+  --jazba-color-bg: #0f1c17;
+  --jazba-color-surface: #162820;
+  --jazba-color-text: #f2f7f4;
+  --jazba-color-muted: #a7b9b0;
+  --jazba-color-accent: #3ecf8e;
+}

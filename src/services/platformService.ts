@@ -33,7 +33,7 @@ export type PlatformGym = {
   as_of_date: string;
   owner: PlatformGymOwner | null;
   modules: PlatformModule[];
-  support_access?: { read_only: boolean; required: boolean };
+  support_access?: { read_only: boolean; required: boolean; active?: boolean };
 };
 
 export type PlatformGymListData = {
@@ -98,18 +98,18 @@ function withQuery(path: string, params: Record<string, string | number | boolea
 export type PlatformGymCreatePayload = {
   name: string;
   owner_email: string;
-  owner_full_name?: string;
-  owner_phone?: string;
-  phone?: string;
+  owner_full_name: string;
+  owner_phone: string;
+  phone: string;
   email?: string;
   address_line?: string;
   city?: string;
   state?: string;
   pin_code?: string;
   timezone?: string;
-  currency_code?: string;
+  currency_code: string;
   financial_year_start_month?: number;
-  opening_date?: string | null;
+  opening_date: string;
   reason: string;
 };
 
@@ -311,6 +311,23 @@ export async function createSubscriptionPlan(body: {
   });
 }
 
+export async function updateSubscriptionPlan(
+  planId: string,
+  body: {
+    name?: string;
+    description?: string | null;
+    employee_seat_limit?: number | null;
+    branch_limit?: number | null;
+    onboarding_fee?: string | null;
+    is_active?: boolean;
+  },
+) {
+  return apiRequest<SubscriptionPlan>(`/api/v1/platform/subscription-plans/${planId}`, {
+    method: "PATCH",
+    body,
+  });
+}
+
 export async function fetchPricingRules(
   options: { subscriptionPlanId?: string; activeOnly?: boolean } = {},
   signal?: AbortSignal,
@@ -339,6 +356,27 @@ export async function createPricingRule(body: {
 }) {
   return apiRequest<PricingRule>("/api/v1/platform/pricing-rules", {
     method: "POST",
+    body,
+  });
+}
+
+export async function updatePricingRule(
+  ruleId: string,
+  body: {
+    name?: string;
+    included_member_threshold?: number;
+    monthly_fixed_price?: string;
+    quarterly_fixed_price?: string;
+    monthly_additional_member_rate?: string;
+    quarterly_additional_member_rate?: string;
+    minimum_charge?: string | null;
+    effective_from?: string;
+    effective_to?: string | null;
+    is_active?: boolean;
+  },
+) {
+  return apiRequest<PricingRule>(`/api/v1/platform/pricing-rules/${ruleId}`, {
+    method: "PATCH",
     body,
   });
 }

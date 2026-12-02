@@ -109,6 +109,7 @@ export function BillingPage() {
         {error && (
           <button
             type="button"
+            className="button button--secondary button--sm"
             onClick={() => {
               setLoading(true);
               setError(null);

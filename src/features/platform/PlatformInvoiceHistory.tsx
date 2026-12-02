@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { PlatformSubscriptionInvoice } from "../../services/platformService";
 import {
   formatMoney,
+  invoicePaymentStatusClass,
   titleInvoicePaymentStatus,
 } from "./platformBillingDisplay";
 
@@ -49,8 +50,10 @@ export function PlatformInvoiceHistory({ gymId, invoices }: Props) {
               </td>
               <td>{formatMoney(invoice.currency_code, invoice.total_amount)}</td>
               <td>
-                {titleInvoicePaymentStatus(invoice.status)}
-                {invoice.overdue ? " · Overdue" : ""}
+                <span className={invoicePaymentStatusClass(invoice.status, invoice.overdue)}>
+                  {titleInvoicePaymentStatus(invoice.status)}
+                  {invoice.overdue ? " · Overdue" : ""}
+                </span>
               </td>
               <td>{invoice.due_date}</td>
             </tr>

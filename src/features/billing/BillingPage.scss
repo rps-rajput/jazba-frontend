@@ -1,87 +1,141 @@
+@use "../../styles/breakpoints" as bp;
+@use "../../styles/responsive" as r;
+
 .billing {
-  max-width: 56rem;
+  padding: var(--jazba-space-4);
+  border-radius: var(--jazba-radius);
+  background: var(--jazba-neutral-surface);
+  border: 1px solid var(--jazba-neutral-border);
+  color: var(--jazba-neutral-text);
+  box-shadow: 0 8px 24px rgba(var(--jazba-primary-rgb), 0.04);
+}
+
+.billing h2 {
+  margin: 0 0 var(--jazba-space-2);
+  font-family: var(--jazba-font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--jazba-neutral-text);
+}
+
+.billing h3 {
+  margin: 0 0 var(--jazba-space-3);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jazba-neutral-muted);
 }
 
 .billing__intro,
 .billing__muted,
-.billing__empty {
-  color: var(--color-text-muted, #5c6570);
-  margin: 0.35rem 0 1rem;
+.billing__empty,
+.billing__note {
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-neutral-muted);
+  line-height: 1.5;
+}
+
+.billing__note {
+  margin-top: var(--jazba-space-3);
+  font-size: 0.9rem;
 }
 
 .billing__error {
-  color: var(--color-danger, #b42318);
-  margin: 0.5rem 0 1rem;
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-color-danger);
 }
 
 .billing__toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--jazba-space-3);
   align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin-bottom: var(--jazba-space-4);
+}
+
+.billing__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.billing__back:hover,
+.billing__back:focus-visible {
+  opacity: 0.82;
 }
 
 .billing__tabs {
   display: flex;
-  gap: 0.75rem;
-  margin: 1rem 0;
   flex-wrap: wrap;
+  gap: var(--jazba-space-2) var(--jazba-space-3);
+  margin: 0 0 var(--jazba-space-4);
+  padding-bottom: var(--jazba-space-3);
+  border-bottom: 1px solid var(--jazba-neutral-border);
 }
 
 .billing__tabs a {
+  color: var(--jazba-neutral-muted);
   text-decoration: none;
-  color: inherit;
-  padding: 0.35rem 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 550;
+  padding: 0.25rem 0;
   border-bottom: 2px solid transparent;
 }
 
+.billing__tabs a:hover,
+.billing__tabs a:focus-visible {
+  color: var(--jazba-primary);
+}
+
 .billing__tabs a.is-active {
-  border-bottom-color: var(--color-accent, #1f6feb);
-  font-weight: 600;
+  color: var(--jazba-primary);
+  font-weight: 650;
+  border-bottom-color: var(--jazba-primary);
 }
 
 .billing__card {
-  border: 1px solid var(--color-border, #d0d7de);
-  border-radius: 0.5rem;
-  padding: 1rem 1.1rem;
-  margin-bottom: 1rem;
-  background: var(--color-surface, #fff);
-}
-
-.billing__card h3 {
-  margin: 0 0 0.75rem;
-  font-size: 1.05rem;
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: var(--jazba-radius-sm);
+  padding: var(--jazba-space-3) var(--jazba-space-4);
+  margin-bottom: var(--jazba-space-4);
+  background: var(--jazba-neutral-bg);
 }
 
 .billing__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.75rem 1rem;
+  gap: var(--jazba-space-3) var(--jazba-space-4);
 }
 
 .billing__label {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-text-muted, #5c6570);
-  margin-bottom: 0.2rem;
+  color: var(--jazba-neutral-muted);
+  margin-bottom: 0.25rem;
 }
 
 .billing__value {
-  font-weight: 600;
-}
-
-.billing__note {
-  margin: 0.85rem 0 0;
-  font-size: 0.9rem;
-  color: var(--color-text-muted, #5c6570);
+  font-weight: 650;
+  color: var(--jazba-neutral-text);
 }
 
 .billing__table-wrap {
   overflow-x: auto;
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-surface);
+  @include r.sticky-first-col;
 }
 
 .billing__table {
@@ -93,67 +147,83 @@
 .billing__table th,
 .billing__table td {
   text-align: left;
-  padding: 0.55rem 0.45rem;
-  border-bottom: 1px solid var(--color-border, #d0d7de);
+  padding: 0.75rem 0.85rem;
+  border-bottom: 1px solid var(--jazba-neutral-border);
   vertical-align: top;
 }
 
-.billing__table th {
-  font-size: 0.75rem;
+.billing__table thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--color-text-muted, #5c6570);
+  letter-spacing: 0.04em;
+  color: var(--jazba-neutral-muted);
+  background: var(--jazba-neutral-bg);
+}
+
+.billing__table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .billing__table a {
-  color: inherit;
-  font-weight: 600;
+  color: var(--jazba-primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.billing__table a:hover,
+.billing__table a:focus-visible {
+  text-decoration: underline;
 }
 
 .billing__badge {
   display: inline-block;
-  padding: 0.15rem 0.45rem;
-  border-radius: 0.25rem;
-  font-size: 0.8rem;
-  background: #eef2f6;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  background: rgba(var(--jazba-primary-rgb), 0.08);
+  color: var(--jazba-primary);
 }
 
 .billing__badge--warn {
-  background: #fff4e5;
-  color: #9a6700;
+  background: rgba(154, 103, 0, 0.12);
+  color: var(--jazba-color-warning);
 }
 
 .billing__badge--ok {
-  background: #e8f5e9;
-  color: #1b5e20;
+  background: rgba(2, 122, 72, 0.12);
+  color: var(--jazba-color-success);
 }
 
 .billing__dl {
   display: grid;
   grid-template-columns: minmax(10rem, 14rem) 1fr;
-  gap: 0.45rem 1rem;
+  gap: 0.55rem 1rem;
   margin: 0;
 }
 
 .billing__dl dt {
-  color: var(--color-text-muted, #5c6570);
+  color: var(--jazba-neutral-muted);
   font-size: 0.9rem;
 }
 
 .billing__dl dd {
   margin: 0;
-  font-weight: 500;
+  font-weight: 550;
+  color: var(--jazba-neutral-text);
 }
 
-.billing__actions {
-  margin: 1rem 0;
-}
+@media (max-width: bp.$sm-max) {
+  .billing {
+    padding: var(--jazba-space-3);
+  }
 
-.billing__actions a {
-  color: inherit;
-}
+  .billing__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-@media (max-width: 640px) {
   .billing__dl {
     grid-template-columns: 1fr;
     gap: 0.15rem 0;

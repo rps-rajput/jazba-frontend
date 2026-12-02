@@ -78,6 +78,7 @@ describe("Payments permission controls", () => {
     );
     expect(await screen.findByText(/Ada \(M00001\)/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Record payment/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /^WhatsApp$/i })).toBeDisabled();
 
     cleanup();
     render(

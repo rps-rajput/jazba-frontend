@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 
+import { Modal } from "../../components/Modal";
 import { isWithinManualBackdateWindow } from "../../lib/gymTime";
 import { ApiClientError } from "../../services/apiClient";
 import { editAttendance } from "../../services/attendanceService";
@@ -75,9 +76,8 @@ export function EditAttendanceDialog({ gymId, record, onClose, onSaved }: Props)
   }
 
   return (
-    <div className="attendance__dialog" role="dialog" aria-modal="true" aria-labelledby="edit-attendance-title">
-      <form className="attendance__dialog-card" onSubmit={onSubmit}>
-        <h3 id="edit-attendance-title">Edit attendance</h3>
+    <Modal title="Edit attendance" size="md" onClose={onClose}>
+      <form onSubmit={onSubmit}>
         <p className="attendance__muted">
           {record.member_code} · {record.full_name}
         </p>
@@ -127,15 +127,15 @@ export function EditAttendanceDialog({ gymId, record, onClose, onSaved }: Props)
           />
         </div>
 
-        <div className="attendance__dialog-actions">
-          <button type="button" className="attendance__button attendance__button--ghost" onClick={onClose}>
+        <div className="attendance__actions">
+          <button type="button" className="button button--secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="attendance__submit" disabled={submitting}>
+          <button type="submit" className="button" disabled={submitting}>
             {submitting ? "Saving…" : "Save changes"}
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

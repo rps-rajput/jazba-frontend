@@ -1,8 +1,10 @@
 .public-checkin {
-  background: rgba(22, 40, 32, 0.92);
-  border: 1px solid rgba(62, 207, 142, 0.18);
+  background: var(--jazba-neutral-surface);
+  border: 1px solid var(--jazba-neutral-border);
   border-radius: var(--jazba-radius);
   padding: var(--jazba-space-4);
+  color: var(--jazba-neutral-text);
+  box-shadow: 0 12px 32px rgba(var(--jazba-primary-rgb), 0.08);
 }
 
 .public-checkin--center {
@@ -11,28 +13,37 @@
 
 .public-checkin__gym h2 {
   margin: 0;
+  font-family: var(--jazba-font-display);
   font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--jazba-primary);
 }
 
 .public-checkin__gym p {
   margin: var(--jazba-space-1) 0 0;
-  color: var(--jazba-color-muted);
+  color: var(--jazba-neutral-muted);
 }
 
 .public-checkin__clock {
   margin: var(--jazba-space-4) 0;
   text-align: center;
+  padding: var(--jazba-space-3);
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-bg);
+  border: 1px solid var(--jazba-neutral-border);
 }
 
 .public-checkin__clock-time {
   margin: 0;
   font-size: 1.5rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--jazba-neutral-text);
 }
 
 .public-checkin__clock-shift {
   margin: var(--jazba-space-1) 0 0;
-  color: var(--jazba-color-muted);
+  color: var(--jazba-neutral-muted);
   font-size: 0.9rem;
 }
 
@@ -44,39 +55,50 @@
 
 .public-checkin__field label {
   font-size: 0.85rem;
-  color: var(--jazba-color-muted);
+  font-weight: 600;
+  color: var(--jazba-neutral-muted);
 }
 
 .public-checkin__field input,
 .public-checkin__field select {
   width: 100%;
-  border: 1px solid rgba(167, 185, 176, 0.28);
-  border-radius: 8px;
-  background: rgba(15, 28, 23, 0.85);
-  color: var(--jazba-color-text);
+  box-sizing: border-box;
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-bg);
+  color: var(--jazba-neutral-text);
   padding: 0.7rem 0.85rem;
   font: inherit;
 }
 
 .public-checkin__field input:focus,
 .public-checkin__field select:focus {
-  outline: 2px solid rgba(62, 207, 142, 0.45);
-  border-color: var(--jazba-color-accent);
+  outline: none;
+  border-color: var(--jazba-primary);
+  background: var(--jazba-neutral-surface);
+  box-shadow: var(--jazba-focus-ring);
 }
 
 .public-checkin__submit {
   width: 100%;
-  border: 0;
-  border-radius: 8px;
-  background: var(--jazba-color-accent);
-  color: #062016;
+  border: 1px solid var(--jazba-btn-primary-border);
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-btn-primary-bg);
+  color: var(--jazba-btn-primary-color);
+  font: inherit;
   font-weight: 650;
   padding: 0.75rem 1rem;
   margin-top: var(--jazba-space-2);
+  cursor: pointer;
+}
+
+.public-checkin__submit:hover:not(:disabled) {
+  background: var(--jazba-btn-primary-hover-bg);
+  border-color: var(--jazba-btn-primary-hover-border);
 }
 
 .public-checkin__submit:disabled {
-  opacity: 0.65;
+  opacity: var(--jazba-btn-primary-disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -88,6 +110,7 @@
 
 .public-checkin__success {
   margin: 0 0 var(--jazba-space-3);
-  color: var(--jazba-color-accent);
+  color: var(--jazba-color-success);
   font-size: 0.9rem;
+  font-weight: 550;
 }

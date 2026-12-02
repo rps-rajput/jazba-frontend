@@ -10,15 +10,19 @@ import { newIdempotencyKey } from "./platformBillingDisplay";
 type Props = {
   invoice: PlatformSubscriptionInvoice;
   onRecorded: () => void;
+  onToast?: (message: string, tone?: "success" | "error") => void;
 };
 
-export function PlatformSubscriptionPaymentForm({ invoice, onRecorded }: Props) {
+export function PlatformSubscriptionPaymentForm({
+  invoice,
+  onRecorded,
+  onToast,
+}: Props) {
   const [amount, setAmount] = useState(invoice.outstanding_amount);
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [reasonBusy, setReasonBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
 
   const fullyPaid = invoice.status === "paid";
 
@@ -32,7 +36,6 @@ export function PlatformSubscriptionPaymentForm({ invoice, onRecorded }: Props) 
     }
     setReasonBusy(true);
     setError(null);
-    setMessage(null);
     try {
       const result = await recordPlatformInvoicePayment(invoice.id, {
         amount: trimmed,
@@ -40,7 +43,7 @@ export function PlatformSubscriptionPaymentForm({ invoice, onRecorded }: Props) 
         reference: reference.trim() || null,
         note: note.trim() || null,
       });
-      setMessage(
+      onToast?.(
         result.data.created
           ? `Payment recorded. Invoice is now ${result.data.invoice.status.replaceAll("_", " ")}.`
           : "Idempotent replay — existing payment returned.",
@@ -67,43 +70,48 @@ export function PlatformSubscriptionPaymentForm({ invoice, onRecorded }: Props) 
 
   return (
     <form className="platform__dialog" onSubmit={(event) => void onSubmit(event)}>
-      <h4>Record manual payment</h4>
+      <h4 className="platform__form-section-title">Record manual payment</h4>
       <p className="platform__muted">
         Outstanding {invoice.currency_code} {invoice.outstanding_amount}. Overpayment is rejected.
       </p>
       {error && <p className="platform__error">{error}</p>}
-      {message && <p className="platform__ok">{message}</p>}
-      <div className="platform__field">
-        <label htmlFor="pay-amount">Amount</label>
-        <input
-          id="pay-amount"
-          type="text"
-          inputMode="decimal"
-          required
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-        />
+      <div className="platform__form-grid">
+        <div className="platform__field">
+          <label htmlFor="pay-amount">
+            Amount <span className="platform__required" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="pay-amount"
+            type="text"
+            inputMode="decimal"
+            required
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+          />
+        </div>
+        <div className="platform__field">
+          <label htmlFor="pay-reference">Reference (optional)</label>
+          <input
+            id="pay-reference"
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
+          />
+        </div>
+        <div className="platform__field platform__field--full">
+          <label htmlFor="pay-note">Note (optional)</label>
+          <textarea
+            id="pay-note"
+            rows={2}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </div>
       </div>
-      <div className="platform__field">
-        <label htmlFor="pay-reference">Reference (optional)</label>
-        <input
-          id="pay-reference"
-          value={reference}
-          onChange={(event) => setReference(event.target.value)}
-        />
+      <div className="platform__actions platform__actions--end">
+        <button className="button" type="submit" disabled={reasonBusy}>
+          {reasonBusy ? "Recording…" : "Record payment"}
+        </button>
       </div>
-      <div className="platform__field">
-        <label htmlFor="pay-note">Note (optional)</label>
-        <textarea
-          id="pay-note"
-          rows={2}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-      </div>
-      <button className="platform__button" type="submit" disabled={reasonBusy}>
-        {reasonBusy ? "Recording…" : "Record payment"}
-      </button>
     </form>
   );
 }

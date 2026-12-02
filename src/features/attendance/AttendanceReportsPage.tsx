@@ -116,26 +116,28 @@ export function AttendanceReportsPage() {
         <p className="attendance__empty">No punches in this range.</p>
       )}
       {!loading && data && data.buckets.length > 0 && (
-        <table className="attendance__table">
-          <thead>
-            <tr>
-              <th>Period start</th>
-              <th>Punches</th>
-              <th>Distinct visitors</th>
-              <th>Visits</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.buckets.map((bucket) => (
-              <tr key={bucket.period_start}>
-                <td>{bucket.period_start}</td>
-                <td>{bucket.total_punches}</td>
-                <td>{bucket.distinct_visitors}</td>
-                <td>{bucket.visits}</td>
+        <div className="attendance__table-wrap">
+          <table className="attendance__table">
+            <thead>
+              <tr>
+                <th>Period start</th>
+                <th>Punches</th>
+                <th>Distinct visitors</th>
+                <th>Visits</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.buckets.map((bucket) => (
+                <tr key={bucket.period_start}>
+                  <td>{bucket.period_start}</td>
+                  <td>{bucket.total_punches}</td>
+                  <td>{bucket.distinct_visitors}</td>
+                  <td>{bucket.visits}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

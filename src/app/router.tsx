@@ -35,6 +35,7 @@ import { ReportsPage } from "../features/reports/ReportsPage";
 import { MemberCreatePage } from "../features/members/MemberCreatePage";
 import { MemberDetailPage } from "../features/members/MemberDetailPage";
 import { MemberEnrollPage } from "../features/members/MemberEnrollPage";
+import { MemberUpgradePage } from "../features/members/MemberUpgradePage";
 import { MembersPage } from "../features/members/MembersPage";
 import { DuesPage } from "../features/payments/DuesPage";
 import { PaymentsHistoryPage } from "../features/payments/PaymentsHistoryPage";
@@ -94,6 +95,7 @@ export function AppRouter() {
                 path="/members/:memberId/enroll"
                 element={<MemberEnrollPage mode="enroll" />}
               />
+              <Route path="/members/:memberId/upgrade" element={<MemberUpgradePage />} />
             </Route>
             <Route element={<RequirePermission permission="memberships.renew" />}>
               <Route

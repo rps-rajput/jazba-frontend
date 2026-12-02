@@ -84,6 +84,7 @@ export function CoreOpsPermissionEditor({
   const moduleDisabled =
     !coreOpsEnabled ||
     catalogue?.modules.some((m) => m.key === "core_ops" && m.enabled === false);
+  const grantedCount = persisted.length;
 
   function toggle(key: string) {
     setDraft((prev) =>
@@ -122,8 +123,14 @@ export function CoreOpsPermissionEditor({
 
   return (
     <div className="settings-page__core-ops">
-      <button type="button" onClick={() => setOpen((value) => !value)}>
-        {open ? "Hide core ops permissions" : "Edit core ops permissions"}
+      <button
+        type="button"
+        className="button button--ghost button--sm"
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open
+          ? "Hide core ops"
+          : `Edit core ops permissions${grantedCount ? ` · ${grantedCount}` : ""}`}
       </button>
       {open && (
         <div className="settings-page__core-ops-panel">
@@ -134,28 +141,40 @@ export function CoreOpsPermissionEditor({
               off.
             </p>
           )}
-          {GROUPS.map((group) => (
-            <fieldset key={group.title}>
-              <legend>{group.title}</legend>
-              {group.keys.map((key) => (
-                <label key={key} className="settings-page__check">
-                  <input
-                    type="checkbox"
-                    checked={draft.includes(key)}
-                    onChange={() => toggle(key)}
-                    disabled={saving}
-                  />
-                  {labels.get(key) ?? key}
-                </label>
-              ))}
-            </fieldset>
-          ))}
-          <div className="settings-page__actions">
-            <button type="button" onClick={onSave} disabled={saving}>
-              {saving ? "Saving…" : "Save core ops"}
-            </button>
-            <button type="button" onClick={onCancel} disabled={saving}>
+          <div className="settings-page__core-ops-grid">
+            {GROUPS.map((group) => (
+              <fieldset key={group.title}>
+                <legend>{group.title}</legend>
+                {group.keys.map((key) => (
+                  <label key={key} className="settings-page__check">
+                    <input
+                      type="checkbox"
+                      checked={draft.includes(key)}
+                      onChange={() => toggle(key)}
+                      disabled={saving}
+                    />
+                    {labels.get(key) ?? key}
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </div>
+          <div className="settings-page__actions settings-page__actions--end">
+            <button
+              type="button"
+              className="button button--secondary button--sm"
+              onClick={onCancel}
+              disabled={saving}
+            >
               Cancel
+            </button>
+            <button
+              type="button"
+              className="button button--sm"
+              onClick={onSave}
+              disabled={saving}
+            >
+              {saving ? "Saving…" : "Save core ops"}
             </button>
           </div>
         </div>

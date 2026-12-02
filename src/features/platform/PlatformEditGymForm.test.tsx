@@ -24,7 +24,7 @@ const gym = (): PlatformGym => ({
   timezone: "Asia/Kolkata",
   currency_code: "INR",
   financial_year_start_month: 4,
-  opening_date: null,
+  opening_date: "2026-01-15",
   created_at: null,
   live_active_members: 0,
   as_of_date: "2026-11-28",
@@ -32,7 +32,7 @@ const gym = (): PlatformGym => ({
     id: "o1",
     full_name: "Wrong Owner",
     email: "wrong-owner@example.test",
-    phone: null,
+    phone: "9114999001",
   },
   modules: [],
 });
@@ -44,15 +44,15 @@ describe("PlatformEditGymForm", () => {
     updatePlatformGym.mockReset();
   });
 
-  it("requires a reason before saving", async () => {
+  it("requires a note before saving", async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
     render(<PlatformEditGymForm gym={gym()} onSaved={onSaved} onCancel={vi.fn()} />);
-    await user.clear(screen.getByLabelText(/^gym name$/i));
-    await user.type(screen.getByLabelText(/^gym name$/i), "Correct Name");
-    await user.type(screen.getByLabelText(/^reason$/i), "   ");
+    await user.clear(screen.getByLabelText(/gym name/i));
+    await user.type(screen.getByLabelText(/gym name/i), "Correct Name");
+    await user.type(screen.getByLabelText(/^note/i), "   ");
     await user.click(screen.getByRole("button", { name: /save changes/i }));
-    expect(await screen.findByText(/non-empty reason/i)).toBeInTheDocument();
+    expect(await screen.findByText(/short note is required/i)).toBeInTheDocument();
     expect(updatePlatformGym).not.toHaveBeenCalled();
   });
 
@@ -64,13 +64,13 @@ describe("PlatformEditGymForm", () => {
       meta: {},
     });
     render(<PlatformEditGymForm gym={gym()} onSaved={onSaved} onCancel={vi.fn()} />);
-    await user.clear(screen.getByLabelText(/^gym name$/i));
-    await user.type(screen.getByLabelText(/^gym name$/i), "Correct Name Gym");
-    await user.clear(screen.getByLabelText(/^gym email$/i));
-    await user.type(screen.getByLabelText(/^gym email$/i), "correct@example.test");
-    await user.clear(screen.getByLabelText(/^owner email$/i));
-    await user.type(screen.getByLabelText(/^owner email$/i), "fixed-owner@example.test");
-    await user.type(screen.getByLabelText(/^reason$/i), "Fixed typo");
+    await user.clear(screen.getByLabelText(/gym name/i));
+    await user.type(screen.getByLabelText(/gym name/i), "Correct Name Gym");
+    await user.clear(screen.getByLabelText(/gym email/i));
+    await user.type(screen.getByLabelText(/gym email/i), "correct@example.test");
+    await user.clear(screen.getByLabelText(/owner email/i));
+    await user.type(screen.getByLabelText(/owner email/i), "fixed-owner@example.test");
+    await user.type(screen.getByLabelText(/^note/i), "Fixed typo");
     await user.click(screen.getByRole("button", { name: /save changes/i }));
     await waitFor(() => {
       expect(updatePlatformGym).toHaveBeenCalledWith(
@@ -80,6 +80,10 @@ describe("PlatformEditGymForm", () => {
           name: "Correct Name Gym",
           email: "correct@example.test",
           owner_email: "fixed-owner@example.test",
+          phone: "111",
+          owner_full_name: "Wrong Owner",
+          owner_phone: "9114999001",
+          opening_date: "2026-01-15",
         }),
       );
     });

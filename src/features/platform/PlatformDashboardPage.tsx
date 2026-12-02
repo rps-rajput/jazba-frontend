@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { Modal } from "../../components/Modal";
 import { ApiClientError } from "../../services/apiClient";
 import {
   fetchPlatformMetrics,
@@ -49,28 +50,28 @@ export function PlatformDashboardPage() {
     <div>
       <div className="platform__toolbar">
         <div>
-          <h3>Dashboard</h3>
+          <h2 className="platform__page-title">Dashboard</h2>
           <p className="platform__muted">
             Operational gym counts and live active members. Subscription revenue is not available
             until billing is implemented.
           </p>
         </div>
-        <button
-          className="platform__button"
-          type="button"
-          onClick={() => setShowAddGym((open) => !open)}
-        >
-          {showAddGym ? "Hide add gym" : "Add gym"}
+        <button className="button" type="button" onClick={() => setShowAddGym(true)}>
+          Add gym
         </button>
       </div>
 
       {showAddGym && (
-        <PlatformAddGymForm
-          onCreated={() => {
-            loadMetrics();
-          }}
-          onCancel={() => setShowAddGym(false)}
-        />
+        <Modal title="Add gym" size="xl" onClose={() => setShowAddGym(false)}>
+          <PlatformAddGymForm
+            embedded
+            onCreated={() => {
+              loadMetrics();
+              setShowAddGym(false);
+            }}
+            onCancel={() => setShowAddGym(false)}
+          />
+        </Modal>
       )}
 
       {loading && <p className="platform__muted">Loading metrics…</p>}
@@ -79,54 +80,59 @@ export function PlatformDashboardPage() {
 
       {metrics && (
         <>
-          <div className="dashboard__metrics">
-            <div className="dashboard__metric dashboard__metric--static">
-              <span className="dashboard__metric-label">Total gyms</span>
-              <span className="dashboard__metric-value">{metrics.total_gyms}</span>
+          <section className="platform-dashboard__metrics">
+            <div className="dashboard__metrics">
+              <div className="dashboard__metric dashboard__metric--static">
+                <span className="dashboard__metric-label">Total gyms</span>
+                <span className="dashboard__metric-value">{metrics.total_gyms}</span>
+              </div>
+              <div className="dashboard__metric dashboard__metric--static">
+                <span className="dashboard__metric-label">Operationally active</span>
+                <span className="dashboard__metric-value">{metrics.active_gyms}</span>
+              </div>
+              <div className="dashboard__metric dashboard__metric--static">
+                <span className="dashboard__metric-label">Suspended</span>
+                <span className="dashboard__metric-value">{metrics.suspended_gyms}</span>
+              </div>
+              <div className="dashboard__metric dashboard__metric--static">
+                <span className="dashboard__metric-label">Live active members</span>
+                <span className="dashboard__metric-value">
+                  {metrics.aggregate_live_active_members}
+                </span>
+              </div>
             </div>
-            <div className="dashboard__metric dashboard__metric--static">
-              <span className="dashboard__metric-label">Operationally active</span>
-              <span className="dashboard__metric-value">{metrics.active_gyms}</span>
-            </div>
-            <div className="dashboard__metric dashboard__metric--static">
-              <span className="dashboard__metric-label">Suspended</span>
-              <span className="dashboard__metric-value">{metrics.suspended_gyms}</span>
-            </div>
-            <div className="dashboard__metric dashboard__metric--static">
-              <span className="dashboard__metric-label">Live active members</span>
-              <span className="dashboard__metric-value">
-                {metrics.aggregate_live_active_members}
-              </span>
-            </div>
-          </div>
+          </section>
 
           {metrics.gym_wise.length > 0 && (
-            <div className="platform__table-wrap">
-              <table className="platform__table">
-                <thead>
-                  <tr>
-                    <th>Gym</th>
-                    <th>Operational status</th>
-                    <th>Live active members</th>
-                    <th>As of</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metrics.gym_wise.map((row) => (
-                    <tr key={row.gym_id}>
-                      <td>
-                        <Link className="platform__link" to={`/platform/gyms/${row.gym_id}`}>
-                          {row.name}
-                        </Link>
-                      </td>
-                      <td>{operationalStatusLabel(row.status)}</td>
-                      <td>{row.live_active_members}</td>
-                      <td>{row.as_of_date}</td>
+            <section className="platform-dashboard__gyms">
+              <h3 className="platform__form-section-title">Gyms</h3>
+              <div className="platform__table-wrap">
+                <table className="platform__table">
+                  <thead>
+                    <tr>
+                      <th>Gym</th>
+                      <th>Operational status</th>
+                      <th>Live active members</th>
+                      <th>As of</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {metrics.gym_wise.map((row) => (
+                      <tr key={row.gym_id}>
+                        <td>
+                          <Link className="platform__link" to={`/platform/gyms/${row.gym_id}`}>
+                            {row.name}
+                          </Link>
+                        </td>
+                        <td>{operationalStatusLabel(row.status)}</td>
+                        <td>{row.live_active_members}</td>
+                        <td>{row.as_of_date}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           )}
         </>
       )}

@@ -1,28 +1,18 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { authorizationErrorMessage } from "../auth/authorizationMessage";
-import { useAuth } from "../auth/useAuth";
-import { ApiClientError } from "../../services/apiClient";
+import { localDateInZone } from "../../lib/gymTime";
 import { fetchMember } from "../../services/memberService";
-import {
-  enrollMembership,
-  renewMembership,
-} from "../../services/membershipService";
+import { enrollMembership, renewMembership } from "../../services/membershipService";
 import { listPlans } from "../../services/planService";
 import type { Member, MembershipSummary } from "../../types/members";
 import type { MembershipPlan } from "../../types/plans";
+import { authorizationErrorMessage } from "../auth/authorizationMessage";
+import { useAuth } from "../auth/useAuth";
+import { usePermission } from "../auth/usePermission";
+import { addDaysIso, latestMembership, liveMemberships } from "./membershipFlow";
 
 import "./MembersPage.scss";
-
-type OverlapItem = {
-  id: string;
-  plan_name: string;
-  start_date: string;
-  end_date: string;
-  status: string;
-  agreed_price: string;
-};
 
 export type MembershipOperationMode = "enroll" | "renew";
 
@@ -30,44 +20,46 @@ type Props = {
   mode: MembershipOperationMode;
 };
 
-function extractOverlaps(details: unknown[]): OverlapItem[] {
-  const first = details[0] as { overlapping_memberships?: OverlapItem[] } | undefined;
-  return first?.overlapping_memberships ?? [];
-}
-
-function renewCandidates(member: Member): MembershipSummary[] {
-  const rows = [...(member.membership_history ?? [])];
-  if (member.current_membership) {
-    const exists = rows.some((row) => row.id === member.current_membership?.id);
-    if (!exists) rows.unshift(member.current_membership);
-  }
-  return rows;
-}
-
-/** Enrollment and renewal share form UX but never share API methods or permissions. */
+/**
+ * Enroll starts a first (or lapsed) membership; Renew continues after the
+ * current one ends. Switching plans mid-term is a separate Upgrade flow.
+ */
 export function MemberEnrollPage({ mode }: Props) {
   const { memberId } = useParams<{ memberId: string }>();
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
+  const timeZone = profile?.current_gym?.timezone ?? "Asia/Kolkata";
+  const canUpgrade = usePermission("memberships.enroll");
   const navigate = useNavigate();
   const isRenew = mode === "renew";
 
   const [member, setMember] = useState<Member | null>(null);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [planId, setPlanId] = useState("");
-  const [membershipId, setMembershipId] = useState("");
-  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(() => localDateInZone(timeZone));
   const [discount, setDiscount] = useState("0.00");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [overlaps, setOverlaps] = useState<OverlapItem[]>([]);
-  const [showConfirm, setShowConfirm] = useState(false);
 
-  const candidates = useMemo(
-    () => (member ? renewCandidates(member) : []),
-    [member],
+  const live = useMemo(() => (member ? liveMemberships(member) : []), [member]);
+  const latest = useMemo(() => (member ? latestMembership(member) : null), [member]);
+  // Enroll never overlaps a live plan; those members use Upgrade plan instead.
+  const hasLiveBlockingEnroll = !isRenew && live.length > 0;
+
+  /** Plans the server would reject as "already enrolled" for the chosen start. */
+  const blockedPlanIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const row of live) {
+      if (!row.plan_id) continue;
+      if (row.status === "upcoming" || startDate <= row.end_date) ids.add(row.plan_id);
+    }
+    return ids;
+  }, [live, startDate]);
+
+  const overlappingLive: MembershipSummary | undefined = live.find(
+    (row) => startDate <= row.end_date,
   );
 
   useEffect(() => {
@@ -82,16 +74,32 @@ export function MemberEnrollPage({ mode }: Props) {
       listPlans(gymId, { page: 1, pageSize: 100 }, controller.signal),
     ])
       .then(([memberResponse, plansResponse]) => {
-        setMember(memberResponse.data);
+        const loaded = memberResponse.data;
+        setMember(loaded);
         const activePlans = plansResponse.data.items.filter((plan) => plan.is_active);
         setPlans(activePlans);
-        if (activePlans[0]) {
-          setPlanId(activePlans[0].id);
+        const today = localDateInZone(timeZone);
+        const last = latestMembership(loaded);
+        let nextStart = today;
+        if (isRenew && last) {
+          const afterEnd = addDaysIso(last.end_date, 1);
+          nextStart = afterEnd > today ? afterEnd : today;
         }
-        const renewRows = renewCandidates(memberResponse.data);
-        if (renewRows[0]) {
-          setMembershipId(renewRows[0].id);
-        }
+        setStartDate(nextStart);
+        const liveRows = liveMemberships(loaded);
+        const blocked = new Set(
+          liveRows
+            .filter(
+              (row) => row.plan_id && (row.status === "upcoming" || nextStart <= row.end_date),
+            )
+            .map((row) => row.plan_id as string),
+        );
+        const preferred =
+          isRenew && last?.plan_id
+            ? activePlans.find((plan) => plan.id === last.plan_id && !blocked.has(plan.id))
+            : undefined;
+        const first = preferred ?? activePlans.find((plan) => !blocked.has(plan.id));
+        if (first) setPlanId(first.id);
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -109,20 +117,20 @@ export function MemberEnrollPage({ mode }: Props) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [gymId, memberId, isRenew]);
+  }, [gymId, memberId, isRenew, timeZone]);
 
-  async function submit(confirmOverlap: boolean) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!gymId || !memberId || !planId || !member?.is_active) return;
-    if (isRenew && !membershipId) return;
+    if (isRenew && !latest) return;
     setSubmitting(true);
     setError(null);
     try {
-      if (isRenew) {
-        await renewMembership(gymId, membershipId, {
+      if (isRenew && latest) {
+        await renewMembership(gymId, latest.id, {
           plan_id: planId,
           start_date: startDate,
           discount_amount: discount.trim() || "0.00",
-          confirm_overlap: confirmOverlap,
         });
       } else {
         await enrollMembership(gymId, {
@@ -130,32 +138,19 @@ export function MemberEnrollPage({ mode }: Props) {
           plan_id: planId,
           start_date: startDate,
           discount_amount: discount.trim() || "0.00",
-          confirm_overlap: confirmOverlap,
         });
       }
       navigate(`/members/${memberId}`, { replace: true });
     } catch (err) {
-      if (err instanceof ApiClientError && err.code === "MEMBERSHIP_OVERLAP") {
-        setOverlaps(extractOverlaps(err.details));
-        setShowConfirm(true);
-        setError(err.message);
-      } else {
-        setShowConfirm(false);
-        setError(
-          authorizationErrorMessage(
-            err,
-            isRenew ? "Unable to renew membership." : "Unable to enroll member.",
-          ),
-        );
-      }
+      setError(
+        authorizationErrorMessage(
+          err,
+          isRenew ? "Unable to renew membership." : "Unable to enroll member.",
+        ),
+      );
     } finally {
       setSubmitting(false);
     }
-  }
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await submit(false);
   }
 
   if (!gymId || !memberId) {
@@ -167,19 +162,26 @@ export function MemberEnrollPage({ mode }: Props) {
     );
   }
 
+  const planBlocked = Boolean(planId) && blockedPlanIds.has(planId);
   const formReady =
     Boolean(member?.is_active) &&
     plans.length > 0 &&
     !loadFailed &&
-    (!isRenew || Boolean(membershipId));
+    !hasLiveBlockingEnroll &&
+    (!isRenew || Boolean(latest));
 
   return (
     <section className="members">
-      <h2>{isRenew ? "Renew membership" : "Enroll member"}</h2>
+      <Link className="members__back" to={`/members/${memberId}`}>
+        <span aria-hidden="true">←</span> Back to member
+      </Link>
+      <h2 className="members__page-title">
+        {isRenew ? "Renew membership" : "Enroll member"}
+      </h2>
       <p className="members__intro">
         {member
           ? isRenew
-            ? `Renew a membership for ${member.full_name} (${member.member_code}).`
+            ? `Continue ${member.full_name} (${member.member_code}) after the current plan ends.`
             : `Enroll ${member.full_name} (${member.member_code}) into a plan.`
           : "Select a plan and start date."}
       </p>
@@ -205,6 +207,22 @@ export function MemberEnrollPage({ mode }: Props) {
         </p>
       )}
 
+      {!loading && member?.is_active && hasLiveBlockingEnroll && (
+        <div className="members__warn" data-testid="enroll-already-enrolled">
+          {member.full_name} is already enrolled in {live[0].plan_name} (
+          {live[0].start_date} → {live[0].end_date}).{" "}
+          {canUpgrade ? (
+            <Link className="members__link" to={`/members/${memberId}/upgrade`}>
+              Upgrade plan
+            </Link>
+          ) : (
+            <Link className="members__link" to={`/members/${memberId}`}>
+              Back to member
+            </Link>
+          )}
+        </div>
+      )}
+
       {!loading && member?.is_active && plans.length === 0 && !loadFailed && (
         <p className="members__empty">
           No active plans are available. Create or reactivate a plan first.{" "}
@@ -214,7 +232,7 @@ export function MemberEnrollPage({ mode }: Props) {
         </p>
       )}
 
-      {!loading && isRenew && member?.is_active && candidates.length === 0 && !loadFailed && (
+      {!loading && isRenew && member?.is_active && !latest && !loadFailed && (
         <p className="members__empty">
           No membership is available to renew. Enroll the member first.{" "}
           <Link className="members__link" to={`/members/${memberId}`}>
@@ -225,22 +243,11 @@ export function MemberEnrollPage({ mode }: Props) {
 
       {!loading && formReady && (
         <form className="members__form" onSubmit={onSubmit}>
-          {isRenew && (
-            <div className="members__field">
-              <label htmlFor="renew-membership">Membership to renew</label>
-              <select
-                id="renew-membership"
-                required
-                value={membershipId}
-                onChange={(event) => setMembershipId(event.target.value)}
-              >
-                {candidates.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.plan_name} · {row.start_date} → {row.end_date} · {row.status}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {isRenew && latest && (
+            <p className="members__muted" data-testid="renew-from">
+              Renewing {latest.plan_name} · {latest.start_date} → {latest.end_date} (
+              {latest.status})
+            </p>
           )}
           <div className="members__field">
             <label htmlFor="enroll-plan">Plan</label>
@@ -251,8 +258,9 @@ export function MemberEnrollPage({ mode }: Props) {
               onChange={(event) => setPlanId(event.target.value)}
             >
               {plans.map((plan) => (
-                <option key={plan.id} value={plan.id}>
+                <option key={plan.id} value={plan.id} disabled={blockedPlanIds.has(plan.id)}>
                   {plan.name} · {plan.currency_code} {plan.price}
+                  {blockedPlanIds.has(plan.id) ? " · already enrolled" : ""}
                 </option>
               ))}
             </select>
@@ -267,6 +275,22 @@ export function MemberEnrollPage({ mode }: Props) {
               onChange={(event) => setStartDate(event.target.value)}
             />
           </div>
+          {isRenew && overlappingLive && (
+            <p className="members__warn" data-testid="renew-overlap-hint">
+              This starts before the current plan ends ({overlappingLive.end_date}).{" "}
+              {canUpgrade ? (
+                <>
+                  To switch plans now, use{" "}
+                  <Link className="members__link" to={`/members/${memberId}/upgrade`}>
+                    Upgrade plan
+                  </Link>
+                  .
+                </>
+              ) : (
+                "Pick a start date after it ends."
+              )}
+            </p>
+          )}
           <div className="members__field">
             <label htmlFor="enroll-discount">Discount (INR)</label>
             <input
@@ -275,66 +299,19 @@ export function MemberEnrollPage({ mode }: Props) {
               onChange={(event) => setDiscount(event.target.value)}
             />
           </div>
-          <button
-            className="members__submit"
-            type="submit"
-            disabled={submitting || !planId || (isRenew && !membershipId)}
-          >
-            {submitting ? "Saving…" : isRenew ? "Renew" : "Enroll"}
-          </button>
-          <Link className="members__link" to={`/members/${memberId}`}>
-            Cancel
-          </Link>
-        </form>
-      )}
-
-      {showConfirm && overlaps.length > 0 && formReady && (
-        <div className="members__panel" role="dialog" aria-modal="true">
-          <h3>Confirm replacement</h3>
-          <p className="members__intro">
-            These upcoming/active memberships will be discontinued. Suspended rows are not changed.
-          </p>
-          <table className="members__table">
-            <thead>
-              <tr>
-                <th>Plan</th>
-                <th>Status</th>
-                <th>Start</th>
-                <th>End</th>
-                <th>Agreed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {overlaps.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.plan_name}</td>
-                  <td>{row.status}</td>
-                  <td>{row.start_date}</td>
-                  <td>{row.end_date}</td>
-                  <td>{row.agreed_price}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="members__actions">
-            <button
-              type="button"
-              className="members__submit"
-              disabled={submitting}
-              onClick={() => submit(true)}
-            >
-              {isRenew ? "Confirm and renew" : "Confirm and enroll"}
-            </button>
-            <button
-              type="button"
-              className="members__button"
-              disabled={submitting}
-              onClick={() => setShowConfirm(false)}
-            >
+          <div className="members__actions members__actions--end">
+            <Link className="button button--secondary" to={`/members/${memberId}`}>
               Cancel
+            </Link>
+            <button
+              className="button"
+              type="submit"
+              disabled={submitting || !planId || planBlocked || Boolean(isRenew && overlappingLive)}
+            >
+              {submitting ? "Saving…" : isRenew ? "Renew" : "Enroll"}
             </button>
           </div>
-        </div>
+        </form>
       )}
 
       {member?.current_membership && (

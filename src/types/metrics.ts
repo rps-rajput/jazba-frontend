@@ -17,6 +17,9 @@ export type PaymentMetrics = {
   collections_this_month: string;
   outstanding_total: string;
   members_with_outstanding: number;
+  due_soon_members: number;
+  due_soon_outstanding: string;
+  due_soon_window_days: number;
   payments_recorded_this_month: number;
   payments_reversed_this_month: number;
 };

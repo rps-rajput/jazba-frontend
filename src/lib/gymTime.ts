@@ -48,6 +48,50 @@ export function formatDateInZone(isoOrDate: string | Date, timeZone: string): st
   });
 }
 
+/** Format a YYYY-MM-DD calendar date without timezone shifting. */
+export function formatCalendarDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return isoDate;
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  );
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+export function formatLiveClockInZone(
+  instant: Date,
+  timeZone: string,
+): { date: string; time: string; zone: string } {
+  const date = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(instant);
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  }).format(instant);
+  const zone =
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      timeZoneName: "short",
+      hour: "numeric",
+    })
+      .formatToParts(instant)
+      .find((part) => part.type === "timeZoneName")?.value ?? timeZone;
+  return { date, time, zone };
+}
+
 export function titleShift(shift: string): string {
   if (shift === "morning") return "Morning";
   if (shift === "evening") return "Evening";

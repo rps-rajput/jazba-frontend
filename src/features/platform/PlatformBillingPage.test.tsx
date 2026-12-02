@@ -228,7 +228,7 @@ describe("PlatformBillingPage", () => {
     });
     renderBilling("/platform/billing/gym-1");
     await waitFor(() => screen.getByText("Commercial subscription"));
-    const reasons = screen.getAllByLabelText("Reason");
+    const reasons = screen.getAllByLabelText(/^reason/i);
     await userEvent.type(reasons[1]!, "Start trial for Alpha");
     await userEvent.click(screen.getByRole("button", { name: "Activate trial" }));
     await waitFor(() => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { Modal } from "../../components/Modal";
 import { useAuth } from "../auth/useAuth";
 import { usePermission } from "../auth/usePermission";
 import { ApiClientError } from "../../services/apiClient";
@@ -99,6 +100,8 @@ export function ExpenseDetailPage() {
         reason: reason.trim(),
         idempotency_key: crypto.randomUUID(),
       });
+      setMode("view");
+      setReason("");
       navigate(`/expenses/${response.data.id}`);
     } catch (err) {
       setError(
@@ -175,8 +178,12 @@ export function ExpenseDetailPage() {
   if (!expense) {
     return (
       <section className="expenses">
-        <p className="expenses__error" role="alert">{error ?? "Expense not found."}</p>
-        <Link to="/expenses">← Expenses</Link>
+        <p className="expenses__error" role="alert">
+          {error ?? "Expense not found."}
+        </p>
+        <Link className="expenses__back" to="/expenses">
+          <span aria-hidden="true">←</span> Back to expenses
+        </Link>
       </section>
     );
   }
@@ -185,64 +192,105 @@ export function ExpenseDetailPage() {
 
   return (
     <section className="expenses">
-      <p>
-        <Link to="/expenses">← Expenses</Link>
-      </p>
-      <h2>{expense.title}</h2>
-      {error && <p className="expenses__error" role="alert">{error}</p>}
-      <p>
-        <span className={`expenses__status${expense.status === "voided" ? " is-voided" : ""}`}>
-          {expense.status}
-        </span>
-      </p>
-      <table className="expenses__table">
-        <tbody>
-          <tr>
-            <th>Date</th>
-            <td>{expense.expense_date}</td>
-          </tr>
-          <tr>
-            <th>Category</th>
-            <td>{expense.category?.display_name ?? "—"}</td>
-          </tr>
-          <tr>
-            <th>Amount</th>
-            <td>₹{expense.amount}</td>
-          </tr>
-          <tr>
-            <th>Method</th>
-            <td>{expense.method}</td>
-          </tr>
-          <tr>
-            <th>Remarks</th>
-            <td>{expense.remarks || "—"}</td>
-          </tr>
-          {expense.void_reason && (
-            <tr>
-              <th>Void reason</th>
-              <td>{expense.void_reason}</td>
-            </tr>
-          )}
-          {expense.replaces_expense_id && (
-            <tr>
-              <th>Replaces</th>
-              <td>
-                <Link to={`/expenses/${expense.replaces_expense_id}`}>
-                  {expense.replaces_expense_id}
-                </Link>
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <Link className="expenses__back" to="/expenses">
+        <span aria-hidden="true">←</span> Back to expenses
+      </Link>
+      <div className="expenses__toolbar">
+        <div>
+          <h2>{expense.title}</h2>
+          <span
+            className={`expenses__status${expense.status === "voided" ? " is-voided" : ""}`}
+          >
+            {expense.status}
+          </span>
+        </div>
+        {isRecorded && (
+          <div className="expenses__actions">
+            {canCorrect && (
+              <button
+                type="button"
+                className="button button--sm"
+                onClick={() => {
+                  setError(null);
+                  setReason("");
+                  setMode("correct");
+                }}
+              >
+                Correct
+              </button>
+            )}
+            {canVoid && (
+              <button
+                type="button"
+                className="button button--ghost button--sm"
+                onClick={() => {
+                  setError(null);
+                  setReason("");
+                  setMode("void");
+                }}
+              >
+                Void
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {error && (
+        <p className="expenses__error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <dl className="expenses__detail">
+        <div>
+          <dt>Date</dt>
+          <dd>{expense.expense_date}</dd>
+        </div>
+        <div>
+          <dt>Category</dt>
+          <dd>{expense.category?.display_name ?? "—"}</dd>
+        </div>
+        <div>
+          <dt>Amount</dt>
+          <dd className="expenses__amount">₹{expense.amount}</dd>
+        </div>
+        <div>
+          <dt>Method</dt>
+          <dd>{expense.method}</dd>
+        </div>
+        <div>
+          <dt>Remarks</dt>
+          <dd>{expense.remarks || "—"}</dd>
+        </div>
+        {expense.void_reason && (
+          <div>
+            <dt>Void reason</dt>
+            <dd>{expense.void_reason}</dd>
+          </div>
+        )}
+        {expense.replaces_expense_id && (
+          <div>
+            <dt>Replaces</dt>
+            <dd>
+              <Link className="expenses__link" to={`/expenses/${expense.replaces_expense_id}`}>
+                {expense.replaces_expense_id}
+              </Link>
+            </dd>
+          </div>
+        )}
+      </dl>
 
       {expense.attachments && expense.attachments.length > 0 && (
         <div>
           <h3>Receipts</h3>
-          <ul>
+          <ul className="expenses__receipts">
             {expense.attachments.map((item) => (
               <li key={item.id}>
-                <button type="button" className="button button--ghost" onClick={() => openReceipt(item.id)}>
+                <button
+                  type="button"
+                  className="button button--ghost button--sm"
+                  onClick={() => openReceipt(item.id)}
+                >
                   {item.original_filename} ({item.status})
                 </button>
               </li>
@@ -251,97 +299,114 @@ export function ExpenseDetailPage() {
         </div>
       )}
 
-      {isRecorded && (
-        <div className="expenses__actions">
-          {canCorrect && (
-            <button type="button" className="button" onClick={() => setMode("correct")}>
-              Correct
-            </button>
-          )}
-          {canVoid && (
-            <button type="button" className="button button--ghost" onClick={() => setMode("void")}>
-              Void
-            </button>
-          )}
-        </div>
-      )}
-
       {mode === "correct" && (
-        <form className="expenses__form" onSubmit={onCorrect}>
-          <h3>Correct expense</h3>
-          <p className="expenses__hint">Voids this row and creates a replacement in one step.</p>
-          <label className="expenses__field">
-            <span>Category</span>
-            <select required value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.display_name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="expenses__field">
-            <span>Title</span>
-            <input required value={title} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          <label className="expenses__field">
-            <span>Amount</span>
-            <input required value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </label>
-          <label className="expenses__field">
-            <span>Date</span>
-            <input
-              required
-              type="date"
-              value={expenseDate}
-              onChange={(e) => setExpenseDate(e.target.value)}
-            />
-          </label>
-          <label className="expenses__field">
-            <span>Method</span>
-            <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-              {EXPENSE_PAYMENT_METHODS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="expenses__field">
-            <span>Remarks</span>
-            <textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={2} />
-          </label>
-          <label className="expenses__field">
-            <span>Reason</span>
-            <input required value={reason} onChange={(e) => setReason(e.target.value)} />
-          </label>
-          <div className="expenses__actions">
-            <button className="button" type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save correction"}
-            </button>
-            <button type="button" className="button button--ghost" onClick={() => setMode("view")}>
-              Cancel
-            </button>
-          </div>
-        </form>
+        <Modal
+          title="Correct expense"
+          size="lg"
+          onClose={() => {
+            setMode("view");
+            setReason("");
+          }}
+        >
+          <form className="expenses__form expenses__form--modal" onSubmit={onCorrect}>
+            <p className="expenses__hint">Voids this row and creates a replacement in one step.</p>
+            <label className="expenses__field">
+              <span>Category</span>
+              <select required value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="expenses__field">
+              <span>Title</span>
+              <input required value={title} onChange={(e) => setTitle(e.target.value)} />
+            </label>
+            <div className="expenses__form-row">
+              <label className="expenses__field">
+                <span>Amount</span>
+                <input required value={amount} onChange={(e) => setAmount(e.target.value)} />
+              </label>
+              <label className="expenses__field">
+                <span>Date</span>
+                <input
+                  required
+                  type="date"
+                  value={expenseDate}
+                  onChange={(e) => setExpenseDate(e.target.value)}
+                />
+              </label>
+            </div>
+            <label className="expenses__field">
+              <span>Method</span>
+              <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+                {EXPENSE_PAYMENT_METHODS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="expenses__field">
+              <span>Remarks</span>
+              <textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={2} />
+            </label>
+            <label className="expenses__field">
+              <span>Reason</span>
+              <input required value={reason} onChange={(e) => setReason(e.target.value)} />
+            </label>
+            <div className="expenses__actions expenses__actions--end">
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => {
+                  setMode("view");
+                  setReason("");
+                }}
+              >
+                Cancel
+              </button>
+              <button className="button" type="submit" disabled={busy}>
+                {busy ? "Saving…" : "Save correction"}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {mode === "void" && (
-        <form className="expenses__form" onSubmit={onVoid}>
-          <h3>Void expense</h3>
-          <label className="expenses__field">
-            <span>Reason</span>
-            <input required value={reason} onChange={(e) => setReason(e.target.value)} />
-          </label>
-          <div className="expenses__actions">
-            <button className="button" type="submit" disabled={busy}>
-              {busy ? "Voiding…" : "Confirm void"}
-            </button>
-            <button type="button" className="button button--ghost" onClick={() => setMode("view")}>
-              Cancel
-            </button>
-          </div>
-        </form>
+        <Modal
+          title="Void expense"
+          size="sm"
+          onClose={() => {
+            setMode("view");
+            setReason("");
+          }}
+        >
+          <form className="expenses__form expenses__form--modal" onSubmit={onVoid}>
+            <label className="expenses__field">
+              <span>Reason</span>
+              <input required value={reason} onChange={(e) => setReason(e.target.value)} />
+            </label>
+            <div className="expenses__actions expenses__actions--end">
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => {
+                  setMode("view");
+                  setReason("");
+                }}
+              >
+                Cancel
+              </button>
+              <button className="button button--danger" type="submit" disabled={busy}>
+                {busy ? "Voiding…" : "Confirm void"}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </section>
   );

@@ -58,7 +58,7 @@ describe("PlatformSupportPage", () => {
     const user = userEvent.setup();
     renderSupport([]);
     await user.type(screen.getByLabelText(/gym id/i), "gym-1");
-    await user.type(screen.getByLabelText(/^reason$/i), "   ");
+    await user.type(screen.getByLabelText(/^reason/i), "   ");
     await user.click(screen.getByRole("button", { name: /start read-only session/i }));
     expect(await screen.findByText(/non-empty reason/i)).toBeInTheDocument();
     expect(startSupportAccess).not.toHaveBeenCalled();
@@ -84,7 +84,7 @@ describe("PlatformSupportPage", () => {
     expect(refreshGrants).toHaveBeenCalled();
 
     await user.type(screen.getByLabelText(/gym id/i), "gym-2");
-    await user.type(screen.getByLabelText(/^reason$/i), "Billing question");
+    await user.type(screen.getByLabelText(/^reason/i), "Billing question");
     await user.click(screen.getByRole("button", { name: /start read-only session/i }));
     await waitFor(() => {
       expect(startSupportAccess).toHaveBeenCalledWith({

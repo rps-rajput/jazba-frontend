@@ -122,7 +122,7 @@ describe("PlatformInvoiceDetail", () => {
     });
     renderDetail();
     await waitFor(() => screen.getByRole("button", { name: "Record payment" }));
-    const amount = screen.getByLabelText("Amount");
+    const amount = screen.getByLabelText(/^amount/i);
     await userEvent.clear(amount);
     await userEvent.type(amount, "680.00");
     await userEvent.click(screen.getByRole("button", { name: "Record payment" }));

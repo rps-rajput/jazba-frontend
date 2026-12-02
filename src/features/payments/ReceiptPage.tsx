@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
 import { ApiClientError } from "../../services/apiClient";
@@ -7,6 +7,11 @@ import { fetchPaymentReceipt } from "../../services/paymentService";
 import type { PaymentReceipt } from "../../types/payments";
 
 import "./ReceiptPage.scss";
+
+type ReceiptLocationState = {
+  from?: "history" | "member";
+  memberId?: string;
+};
 
 function formatMoney(amount: string, currency: string) {
   return `${currency} ${amount}`;
@@ -19,8 +24,26 @@ function formatDateTime(value: string | null) {
   return date.toLocaleString();
 }
 
+function statusClass(status: string) {
+  const normalized = status.toLowerCase();
+  if (normalized === "recorded" || normalized === "paid") {
+    return "receipt__status receipt__status--ok";
+  }
+  if (normalized === "reversed" || normalized === "failed") {
+    return "receipt__status receipt__status--danger";
+  }
+  return "receipt__status";
+}
+
+function titleCase(value: string) {
+  if (!value) return "—";
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+}
+
 export function ReceiptPage() {
   const { paymentId } = useParams<{ paymentId: string }>();
+  const location = useLocation();
+  const locationState = (location.state as ReceiptLocationState | null) ?? null;
   const { profile } = useAuth();
   const gymId = profile?.current_gym?.id;
 
@@ -56,33 +79,40 @@ export function ReceiptPage() {
   if (!gymId || !paymentId) {
     return (
       <section className="receipt">
-        <h2>Receipt</h2>
+        <h2 className="receipt__page-title">Receipt</h2>
         <p className="receipt__empty">Receipt not found.</p>
       </section>
     );
   }
 
+  const fromHistory = locationState?.from === "history";
+  const memberId = locationState?.memberId ?? receipt?.member?.id;
+  const backTo = fromHistory
+    ? { to: "/payments/history", label: "Back to history" }
+    : memberId
+      ? { to: `/members/${memberId}`, label: "Back to member" }
+      : { to: "/payments/history", label: "Back to history" };
+
   return (
     <section className="receipt">
+      <Link className="receipt__back no-print" to={backTo.to}>
+        <span aria-hidden="true">←</span> {backTo.label}
+      </Link>
+
       <div className="receipt__toolbar no-print">
         <div>
-          <h2>Payment receipt</h2>
+          <h2 className="receipt__page-title">Payment receipt</h2>
           <p className="receipt__intro">Print-friendly view for counter copies.</p>
         </div>
         <div className="receipt__actions">
           <button
             type="button"
-            className="receipt__print"
+            className="button button--sm"
             disabled={!receipt}
             onClick={() => window.print()}
           >
             Print
           </button>
-          {receipt?.member && (
-            <Link className="receipt__link" to={`/members/${receipt.member.id}`}>
-              Back to member
-            </Link>
-          )}
         </div>
       </div>
 
@@ -92,9 +122,9 @@ export function ReceiptPage() {
       {!loading && receipt && (
         <article className="receipt__sheet" aria-label="Payment receipt">
           <header className="receipt__header">
-            <div>
+            <div className="receipt__brand">
               <p className="receipt__eyebrow">JAZBA</p>
-              <h3>{receipt.gym.name}</h3>
+              <h3 className="receipt__gym-name">{receipt.gym.name}</h3>
               <p className="receipt__contact">
                 {[receipt.gym.address_line, receipt.gym.city, receipt.gym.state, receipt.gym.pin_code]
                   .filter(Boolean)
@@ -104,79 +134,96 @@ export function ReceiptPage() {
                 {[receipt.gym.phone, receipt.gym.email].filter(Boolean).join(" · ") || "—"}
               </p>
             </div>
+
             <div className="receipt__meta">
-              <p>
-                <span>Receipt</span>
-                <strong>{receipt.receipt_number}</strong>
-              </p>
-              <p>
-                <span>Status</span>
-                <strong>{receipt.status}</strong>
-              </p>
-              <p>
-                <span>Paid at</span>
-                <strong>{formatDateTime(receipt.paid_at)}</strong>
-              </p>
+              <div className="receipt__meta-row">
+                <span className="receipt__label">Receipt</span>
+                <strong className="receipt__meta-value">{receipt.receipt_number}</strong>
+              </div>
+              <div className="receipt__meta-row">
+                <span className="receipt__label">Status</span>
+                <span className={statusClass(receipt.status)}>{titleCase(receipt.status)}</span>
+              </div>
+              <div className="receipt__meta-row">
+                <span className="receipt__label">Paid at</span>
+                <strong className="receipt__meta-value">{formatDateTime(receipt.paid_at)}</strong>
+              </div>
             </div>
           </header>
 
-          <dl className="receipt__grid">
+          <div className="receipt__amount-banner">
             <div>
-              <dt>Member</dt>
-              <dd>
-                {receipt.member
-                  ? `${receipt.member.full_name} (${receipt.member.member_code})`
-                  : "—"}
-              </dd>
+              <p className="receipt__label">Amount received</p>
+              <p className="receipt__amount">{formatMoney(receipt.amount, receipt.currency_code)}</p>
             </div>
-            <div>
-              <dt>Phone</dt>
-              <dd>{receipt.member?.phone ?? "—"}</dd>
+            <div className="receipt__amount-side">
+              <p className="receipt__label">Method</p>
+              <p className="receipt__amount-side-value">{titleCase(receipt.method)}</p>
+              <p className="receipt__label">Balance due</p>
+              <p className="receipt__amount-side-value">
+                {formatMoney(receipt.balance_due, receipt.currency_code)}
+              </p>
             </div>
-            <div>
-              <dt>Membership</dt>
-              <dd>
-                {receipt.membership
-                  ? `${receipt.membership.plan_name} · ${receipt.membership.start_date} → ${receipt.membership.end_date}`
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>Agreed price</dt>
-              <dd>
-                {receipt.membership
-                  ? formatMoney(receipt.membership.agreed_price, receipt.currency_code)
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>Amount received</dt>
-              <dd className="receipt__amount">
-                {formatMoney(receipt.amount, receipt.currency_code)}
-              </dd>
-            </div>
-            <div>
-              <dt>Payment method</dt>
-              <dd>{receipt.method}</dd>
-            </div>
-            <div>
-              <dt>Balance due</dt>
-              <dd>{formatMoney(receipt.balance_due, receipt.currency_code)}</dd>
-            </div>
-            <div>
-              <dt>Generated by</dt>
-              <dd>
-                {receipt.generated_by.full_name ||
-                  receipt.generated_by.email ||
-                  receipt.generated_by.user_id ||
-                  "—"}
-              </dd>
-            </div>
-          </dl>
+          </div>
+
+          <div className="receipt__sections">
+            <section className="receipt__card">
+              <h4 className="receipt__section-title">Member</h4>
+              <dl className="receipt__kv">
+                <div>
+                  <dt>Name</dt>
+                  <dd>
+                    {receipt.member
+                      ? `${receipt.member.full_name} (${receipt.member.member_code})`
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Phone</dt>
+                  <dd>{receipt.member?.phone ?? "—"}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="receipt__card">
+              <h4 className="receipt__section-title">Membership</h4>
+              <dl className="receipt__kv">
+                <div>
+                  <dt>Plan</dt>
+                  <dd>{receipt.membership?.plan_name ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>Period</dt>
+                  <dd>
+                    {receipt.membership
+                      ? `${receipt.membership.start_date} → ${receipt.membership.end_date}`
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Agreed price</dt>
+                  <dd>
+                    {receipt.membership
+                      ? formatMoney(receipt.membership.agreed_price, receipt.currency_code)
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Generated by</dt>
+                  <dd>
+                    {receipt.generated_by.full_name ||
+                      receipt.generated_by.email ||
+                      receipt.generated_by.user_id ||
+                      "—"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
 
           {receipt.note && (
             <p className="receipt__note">
-              <span>Note</span>
+              <span className="receipt__label">Note</span>
               {receipt.note}
             </p>
           )}

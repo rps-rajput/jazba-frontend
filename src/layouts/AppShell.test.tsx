@@ -98,18 +98,30 @@ describe("AppShell navigation", () => {
     expect(screen.queryByRole("link", { name: "Staff" })).toBeNull();
   });
 
-  it("shows Platform navigation for a platform admin", () => {
+  it("shows Platform section links in the sidebar for a platform admin", () => {
+    const platformProfile = profile("GYM_OWNER");
     renderShell(
       ctx("GYM_OWNER", {
         isPlatformAdmin: true,
         profile: {
-          ...profile("GYM_OWNER"),
+          ...platformProfile,
+          current_gym: null,
           is_platform_admin: true,
-          user: { ...profile("GYM_OWNER").user, is_platform_admin: true },
+          user: { ...platformProfile.user, is_platform_admin: true },
         },
       }),
     );
-    expect(screen.getByRole("link", { name: "Platform" })).toBeTruthy();
+    expect(screen.getByText("JAZBA")).toBeTruthy();
+    expect(screen.getByText("by Ruviq")).toBeTruthy();
+    expect(screen.queryByText("Platform", { selector: ".app-shell__header-gym" })).toBeNull();
+    const platformNav = screen.getByRole("navigation", { name: "Platform" });
+    expect(platformNav).toBeTruthy();
+    expect(platformNav.querySelector('a[href="/platform"]')).toBeTruthy();
+    expect(platformNav.querySelector('a[href="/platform/gyms"]')).toBeTruthy();
+    expect(platformNav.querySelector('a[href="/platform/plans"]')).toBeTruthy();
+    expect(platformNav.querySelector('a[href="/platform/billing"]')).toBeTruthy();
+    expect(platformNav.querySelector('a[href="/platform/modules"]')).toBeTruthy();
+    expect(platformNav.querySelector('a[href="/platform/support"]')).toBeTruthy();
   });
 
   it("hides module links for an owner when the module is disabled, and re-enables on toggle", () => {
