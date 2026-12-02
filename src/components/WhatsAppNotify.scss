@@ -1,0 +1,181 @@
+@use "../styles/breakpoints" as bp;
+
+.whatsapp-notify {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.whatsapp-notify__reminded {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--jazba-color-success);
+}
+
+.whatsapp-template {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 var(--jazba-space-3);
+  padding: var(--jazba-space-3);
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-bg);
+}
+
+.whatsapp-template__hint {
+  margin: 0;
+  color: var(--jazba-neutral-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.whatsapp-template__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.whatsapp-template__chip {
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  background: var(--jazba-neutral-surface);
+  color: var(--jazba-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.whatsapp-template__chip:hover,
+.whatsapp-template__chip:focus-visible {
+  border-color: var(--jazba-primary);
+  outline: none;
+}
+
+.whatsapp-template__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jazba-neutral-muted);
+}
+
+.whatsapp-template__input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: var(--jazba-radius-sm);
+  padding: 0.7rem 0.85rem;
+  background: var(--jazba-neutral-surface);
+  color: var(--jazba-neutral-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.whatsapp-template__input:focus {
+  outline: none;
+  border-color: var(--jazba-primary);
+  box-shadow: var(--jazba-focus-ring);
+}
+
+.whatsapp-template__preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jazba-space-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jazba-neutral-muted);
+}
+
+.whatsapp-template__reset {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--jazba-primary);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.whatsapp-template__reset:hover,
+.whatsapp-template__reset:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+.whatsapp-template__preview {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-surface);
+  color: var(--jazba-neutral-text);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.whatsapp-window {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 var(--jazba-space-3);
+}
+
+.whatsapp-window__chip {
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  background: var(--jazba-neutral-surface);
+  color: var(--jazba-neutral-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.whatsapp-window__chip.is-active,
+.whatsapp-window__chip:hover,
+.whatsapp-window__chip:focus-visible {
+  border-color: var(--jazba-primary);
+  color: var(--jazba-primary);
+  outline: none;
+}
+
+.dashboard-dues__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jazba-space-2) var(--jazba-space-3);
+  margin: 0 0 var(--jazba-space-3);
+  padding-bottom: var(--jazba-space-2);
+  border-bottom: 1px solid var(--jazba-neutral-border);
+}
+
+.dashboard-dues__tab {
+  border: 0;
+  padding: 0.25rem 0;
+  background: none;
+  color: var(--jazba-neutral-muted);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.dashboard-dues__tab.is-active {
+  color: var(--jazba-primary);
+  font-weight: 650;
+  border-bottom-color: var(--jazba-primary);
+}
+
+@media (max-width: bp.$sm-max) {
+  .whatsapp-template__input {
+    min-height: 6rem;
+  }
+}

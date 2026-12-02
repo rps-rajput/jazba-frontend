@@ -59,8 +59,8 @@ describe("PlansPage read-only employee behavior", () => {
     );
     expect(await screen.findByText("Monthly")).toBeTruthy();
     expect(screen.getByText(/INR 999.00/)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /New plan/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Edit/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /New plan/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit$/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /Deactivate/i })).toBeNull();
   });
 
@@ -99,8 +99,8 @@ describe("PlansPage read-only employee behavior", () => {
         <PlansPage />
       </GymAuthTree>,
     );
-    expect(await screen.findByRole("link", { name: /New plan/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Edit/i })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /New plan/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Edit$/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Deactivate/i })).toBeTruthy();
   });
 });

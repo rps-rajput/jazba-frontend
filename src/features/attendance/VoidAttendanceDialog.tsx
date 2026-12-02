@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 
+import { Modal } from "../../components/Modal";
 import { ApiClientError } from "../../services/apiClient";
 import { voidAttendance } from "../../services/attendanceService";
 import type { AttendanceRecord } from "../../types/attendance";
@@ -42,9 +43,8 @@ export function VoidAttendanceDialog({ gymId, record, onClose, onVoided }: Props
   }
 
   return (
-    <div className="attendance__dialog" role="dialog" aria-modal="true" aria-labelledby="void-attendance-title">
-      <form className="attendance__dialog-card" onSubmit={onSubmit}>
-        <h3 id="void-attendance-title">Void attendance</h3>
+    <Modal title="Void attendance" size="sm" onClose={onClose}>
+      <form onSubmit={onSubmit}>
         <p className="attendance__muted">
           {record.member_code} · {record.shift} {String(record.attendance_type).toUpperCase()}
         </p>
@@ -61,15 +61,15 @@ export function VoidAttendanceDialog({ gymId, record, onClose, onVoided }: Props
           />
         </div>
 
-        <div className="attendance__dialog-actions">
-          <button type="button" className="attendance__button attendance__button--ghost" onClick={onClose}>
+        <div className="attendance__actions">
+          <button type="button" className="button button--secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="attendance__submit" disabled={submitting}>
+          <button type="submit" className="button button--danger" disabled={submitting}>
             {submitting ? "Voiding…" : "Void record"}
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

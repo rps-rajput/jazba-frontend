@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { Outlet, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiClientError } from "../../services/apiClient";
 import type { PlatformGym, SupportAccessGrant } from "../../services/platformService";
 import { PlatformGymDetailPage } from "./PlatformGymDetailPage";
 import type { PlatformOutletContext } from "./PlatformLayout";
@@ -22,17 +21,19 @@ const gym: PlatformGym = {
   name: "Grant Gym",
   status: "active",
   phone: "111",
-  email: null,
-  city: null,
-  state: null,
+  email: "grant@example.test",
+  city: "Pune",
+  state: "MH",
   timezone: "Asia/Kolkata",
   currency_code: "INR",
-  created_at: null,
+  financial_year_start_month: 4,
+  opening_date: "2026-01-15",
+  created_at: "2026-01-01T00:00:00Z",
   live_active_members: 2,
   as_of_date: "2026-11-28",
   owner: { id: "o1", full_name: "Ada Owner", email: "ada@example.test", phone: null },
-  modules: [],
-  support_access: { read_only: true, required: true },
+  modules: [{ key: "core_ops", label: "Core ops", enabled: true, usage_limit: null }],
+  support_access: { read_only: true, required: false, active: false },
 };
 
 const grant: SupportAccessGrant = {
@@ -72,33 +73,37 @@ describe("PlatformGymDetailPage", () => {
     startSupportAccess.mockReset();
   });
 
-  it("requires a support grant before showing detail", async () => {
-    fetchPlatformGymDetail.mockRejectedValue(
-      new ApiClientError(403, "SUPPORT_ACCESS_REQUIRED", "Grant required"),
-    );
-    renderDetail([]);
-    expect(
-      await screen.findByText(/active read-only support grant is required/i),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Grant Gym")).toBeNull();
-    expect(screen.queryByText(/member names/i)).toBeNull();
-  });
-
-  it("does not expose member-level PII when a grant is active", async () => {
+  it("shows gym profile details without a support grant", async () => {
     fetchPlatformGymDetail.mockResolvedValue({ data: gym, meta: {} });
-    renderDetail([grant]);
+    renderDetail([]);
     expect(await screen.findByText("Grant Gym")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText(/Read-only support access/i)).toBeInTheDocument();
-    expect(screen.queryByText(/phone numbers are not shown/i)).toBeInTheDocument();
+    expect(screen.getByText("Ada Owner · ada@example.test")).toBeInTheDocument();
+    expect(screen.getByText("grant@example.test")).toBeInTheDocument();
+    expect(screen.getByText("Pune, MH")).toBeInTheDocument();
+    expect(screen.getByText("Core ops")).toBeInTheDocument();
+    expect(screen.queryByText(/member names and phone numbers are not shown/i)).toBeNull();
+    expect(screen.getByLabelText(/support reason/i)).toBeInTheDocument();
   });
 
-  it("starts support access from the locked detail view", async () => {
+  it("shows support banner when a grant is active", async () => {
+    fetchPlatformGymDetail.mockResolvedValue({
+      data: {
+        ...gym,
+        support_access: { read_only: true, required: false, active: true },
+      },
+      meta: {},
+    });
+    renderDetail([grant]);
+    expect(await screen.findByText("Grant Gym")).toBeInTheDocument();
+    expect(screen.getByText(/Read-only support access is active/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/support reason/i)).toBeNull();
+  });
+
+  it("starts support access from the detail view", async () => {
     const user = userEvent.setup();
     const refreshGrants = vi.fn().mockResolvedValue(undefined);
-    fetchPlatformGymDetail.mockRejectedValue(
-      new ApiClientError(403, "SUPPORT_ACCESS_REQUIRED", "Grant required"),
-    );
+    fetchPlatformGymDetail.mockResolvedValue({ data: gym, meta: {} });
     startSupportAccess.mockResolvedValue({ data: grant, meta: {} });
     renderDetail([], refreshGrants);
     await screen.findByLabelText(/support reason/i);

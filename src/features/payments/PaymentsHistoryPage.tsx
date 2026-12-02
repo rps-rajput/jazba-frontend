@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
-import { listPayments, reversePayment } from "../../services/paymentService";
+import { listPayments } from "../../services/paymentService";
 import type { Payment } from "../../types/payments";
+import { PaymentsTabs } from "./PaymentsTabs";
+import { ReversePaymentDialog } from "./ReversePaymentDialog";
 
 import "./PaymentsPage.scss";
+
+function statusClass(status: string) {
+  const normalized = status.toLowerCase();
+  if (normalized === "recorded") return "payments__status payments__status--recorded";
+  if (normalized === "reversed") return "payments__status payments__status--reversed";
+  return "payments__status";
+}
 
 export function PaymentsHistoryPage() {
   const { profile } = useAuth();
@@ -17,7 +26,7 @@ export function PaymentsHistoryPage() {
   const [method, setMethod] = useState("");
   const [loading, setLoading] = useState(Boolean(gymId));
   const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [reversing, setReversing] = useState<Payment | null>(null);
 
   function load(signal?: AbortSignal) {
     if (!gymId) return Promise.resolve();
@@ -51,26 +60,6 @@ export function PaymentsHistoryPage() {
     return () => controller.abort();
   }, [gymId, status, method]);
 
-  async function onReverse(payment: Payment) {
-    if (!gymId || !isOwner) return;
-    const reason = window.prompt("Reason for full reversal?");
-    if (reason === null) return;
-    if (!reason.trim()) {
-      setError("A non-empty reason is required to reverse a payment.");
-      return;
-    }
-    setBusyId(payment.id);
-    setError(null);
-    try {
-      await reversePayment(gymId, payment.id, reason.trim());
-      await load();
-    } catch (err) {
-      setError(authorizationErrorMessage(err, "Unable to reverse payment."));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   if (!gymId) {
     return (
       <section className="payments">
@@ -82,19 +71,13 @@ export function PaymentsHistoryPage() {
 
   return (
     <section className="payments">
-      <nav className="payments__tabs" aria-label="Payments">
-        <NavLink to="/payments/dues" className={({ isActive }) => (isActive ? "is-active" : undefined)}>
-          Dues
-        </NavLink>
-        <NavLink
-          to="/payments/history"
-          className={({ isActive }) => (isActive ? "is-active" : undefined)}
-        >
-          History
-        </NavLink>
-      </nav>
-      <h2>Payment history</h2>
-      <p className="payments__intro">All recorded and reversed payments for this gym.</p>
+      <PaymentsTabs />
+      <header className="payments__hero">
+        <div>
+          <h2>Payment history</h2>
+          <p className="payments__intro">All recorded and reversed payments for this gym.</p>
+        </div>
+      </header>
 
       <div className="payments__toolbar">
         <div className="payments__filters">
@@ -134,53 +117,75 @@ export function PaymentsHistoryPage() {
         <p className="payments__empty">No payments match these filters.</p>
       )}
       {!loading && items.length > 0 && (
-        <table className="payments__table">
-          <thead>
-            <tr>
-              <th>Receipt</th>
-              <th>Paid at</th>
-              <th>Amount</th>
-              <th>Method</th>
-              <th>Status</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((payment) => (
-              <tr key={payment.id}>
-                <td>{payment.receipt_number}</td>
-                <td>
-                  {payment.paid_at ? new Date(payment.paid_at).toLocaleString() : "—"}
-                </td>
-                <td>{payment.amount}</td>
-                <td>{payment.method}</td>
-                <td>{payment.status}</td>
-                <td>
-                  <Link className="payments__link" to={`/payments/${payment.id}/receipt`}>
-                    Receipt
-                  </Link>
-                  {" · "}
-                  <Link className="payments__link" to={`/members/${payment.member_id}`}>
-                    Member
-                  </Link>
-                  {isOwner && payment.status === "recorded" && (
-                    <>
-                      {" · "}
-                      <button
-                        type="button"
-                        className="payments__button payments__button--ghost"
-                        disabled={busyId === payment.id}
-                        onClick={() => onReverse(payment)}
-                      >
-                        Reverse
-                      </button>
-                    </>
-                  )}
-                </td>
+        <div className="payments__table-wrap payments__table-wrap--sticky">
+          <table className="payments__table">
+            <thead>
+              <tr>
+                <th>Receipt</th>
+                <th>Paid at</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((payment) => (
+                <tr key={payment.id}>
+                  <td>{payment.receipt_number}</td>
+                  <td>
+                    {payment.paid_at ? new Date(payment.paid_at).toLocaleString() : "—"}
+                  </td>
+                  <td className="payments__amount">{payment.amount}</td>
+                  <td>{payment.method}</td>
+                  <td>
+                    <span className={statusClass(payment.status)}>{payment.status}</span>
+                  </td>
+                  <td>
+                    <div className="payments__row-actions">
+                      <Link
+                        className="payments__link"
+                        to={`/payments/${payment.id}/receipt`}
+                        state={{ from: "history" }}
+                      >
+                        Receipt
+                      </Link>
+                      <Link
+                        className="payments__link"
+                        to={`/members/${payment.member_id}`}
+                        state={{ from: "history" }}
+                      >
+                        Member
+                      </Link>
+                      {isOwner && payment.status === "recorded" && (
+                        <button
+                          type="button"
+                          className="payments__reverse-link"
+                          onClick={() => setReversing(payment)}
+                        >
+                          Reverse
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {reversing && isOwner && (
+        <ReversePaymentDialog
+          gymId={gymId}
+          payment={reversing}
+          onClose={() => setReversing(null)}
+          onReversed={() => {
+            void load().catch((err: unknown) => {
+              setError(authorizationErrorMessage(err, "Unable to refresh payments."));
+            });
+          }}
+        />
       )}
     </section>
   );

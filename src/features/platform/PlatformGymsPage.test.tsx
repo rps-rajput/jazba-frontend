@@ -29,6 +29,7 @@ const gym = (overrides: Partial<PlatformGym> = {}): PlatformGym => ({
   state: "MH",
   timezone: "Asia/Kolkata",
   currency_code: "INR",
+  opening_date: "2026-01-15",
   created_at: null,
   live_active_members: 4,
   as_of_date: "2026-11-28",
@@ -36,7 +37,7 @@ const gym = (overrides: Partial<PlatformGym> = {}): PlatformGym => ({
     id: "o1",
     full_name: "Ada Owner",
     email: "ada@example.test",
-    phone: null,
+    phone: "9114000001",
   },
   modules: [],
   ...overrides,
@@ -95,7 +96,6 @@ describe("PlatformGymsPage", () => {
     await screen.findByText("Alpha Search Gym");
     await user.clear(screen.getByLabelText(/search/i));
     await user.type(screen.getByLabelText(/search/i), "Alpha Search");
-    await user.click(screen.getByRole("button", { name: /^search$/i }));
     await waitFor(() => {
       expect(fetchPlatformGyms).toHaveBeenCalledWith(
         expect.objectContaining({ q: "Alpha Search", page: 1 }),
@@ -144,9 +144,9 @@ describe("PlatformGymsPage", () => {
     await screen.findByText("Alpha Search Gym");
     await user.click(screen.getByRole("button", { name: /^edit$/i }));
     expect(await screen.findByRole("heading", { name: /edit gym details/i })).toBeInTheDocument();
-    await user.clear(screen.getByLabelText(/^gym name$/i));
-    await user.type(screen.getByLabelText(/^gym name$/i), "Renamed Gym");
-    await user.type(screen.getByLabelText(/^reason$/i), "Name typo");
+    await user.clear(screen.getByLabelText(/gym name/i));
+    await user.type(screen.getByLabelText(/gym name/i), "Renamed Gym");
+    await user.type(screen.getByLabelText(/^note/i), "Name typo");
     await user.click(screen.getByRole("button", { name: /save changes/i }));
     await waitFor(() => {
       expect(updatePlatformGym).toHaveBeenCalledWith(

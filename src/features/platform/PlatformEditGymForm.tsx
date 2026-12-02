@@ -26,9 +26,11 @@ type Props = {
   gym: PlatformGym;
   onSaved: (gym: PlatformGymUpdateResult) => void;
   onCancel: () => void;
+  /** When true, omit outer panel chrome (used inside Modal). */
+  embedded?: boolean;
 };
 
-export function PlatformEditGymForm({ gym, onSaved, onCancel }: Props) {
+export function PlatformEditGymForm({ gym, onSaved, onCancel, embedded = false }: Props) {
   const [name, setName] = useState(gym.name);
   const [ownerEmail, setOwnerEmail] = useState(gym.owner?.email ?? "");
   const [ownerFullName, setOwnerFullName] = useState(gym.owner?.full_name ?? "");
@@ -52,12 +54,32 @@ export function PlatformEditGymForm({ gym, onSaved, onCancel }: Props) {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (!reason.trim()) {
-      setError("A non-empty reason is required.");
-      return;
-    }
     if (!name.trim()) {
       setError("Gym name is required.");
+      return;
+    }
+    if (!phone.trim()) {
+      setError("Gym phone is required.");
+      return;
+    }
+    if (!ownerFullName.trim()) {
+      setError("Owner full name is required.");
+      return;
+    }
+    if (!ownerPhone.trim()) {
+      setError("Owner phone is required.");
+      return;
+    }
+    if (!currencyCode.trim()) {
+      setError("Currency is required.");
+      return;
+    }
+    if (!openingDate) {
+      setError("Opening date is required.");
+      return;
+    }
+    if (!reason.trim()) {
+      setError("A short note is required.");
       return;
     }
     setSubmitting(true);
@@ -65,7 +87,7 @@ export function PlatformEditGymForm({ gym, onSaved, onCancel }: Props) {
       const result = await updatePlatformGym(gym.id, {
         reason: reason.trim(),
         name: name.trim(),
-        phone: phone.trim() || null,
+        phone: phone.trim(),
         email: email.trim() || null,
         address_line: addressLine.trim() || null,
         city: city.trim() || null,
@@ -74,9 +96,9 @@ export function PlatformEditGymForm({ gym, onSaved, onCancel }: Props) {
         timezone: timezone.trim() || "Asia/Kolkata",
         currency_code: currencyCode.trim().toUpperCase() || "INR",
         financial_year_start_month: financialYearStartMonth,
-        opening_date: openingDate || null,
-        owner_full_name: ownerFullName.trim() || null,
-        owner_phone: ownerPhone.trim() || null,
+        opening_date: openingDate,
+        owner_full_name: ownerFullName.trim(),
+        owner_phone: ownerPhone.trim(),
         owner_email: ownerEmail.trim() || null,
       });
       onSaved(result.data);
@@ -94,170 +116,222 @@ export function PlatformEditGymForm({ gym, onSaved, onCancel }: Props) {
   }
 
   return (
-    <form className="platform__dialog" onSubmit={(event) => void onSubmit(event)}>
-      <h3>Edit gym details</h3>
+    <form
+      className={embedded ? "platform__panel platform__panel--flush" : "platform__panel"}
+      onSubmit={(event) => void onSubmit(event)}
+    >
+      {!embedded && <h3>Edit gym details</h3>}
       <p className="platform__muted">
         Correct gym profile and owner contact. Operational status is unchanged. If the owner invite
         is still pending, changing the owner email will resend the invite to the new address.
       </p>
       {error && <p className="platform__error">{error}</p>}
 
-      <div className="platform__field">
-        <label htmlFor="edit-gym-name">Gym name</label>
-        <input
-          id="edit-gym-name"
-          required
-          maxLength={200}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-owner-email">Owner email</label>
-        <input
-          id="edit-owner-email"
-          type="email"
-          maxLength={320}
-          value={ownerEmail}
-          onChange={(event) => setOwnerEmail(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-owner-name">Owner full name</label>
-        <input
-          id="edit-owner-name"
-          maxLength={200}
-          value={ownerFullName}
-          onChange={(event) => setOwnerFullName(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-owner-phone">Owner phone</label>
-        <input
-          id="edit-owner-phone"
-          maxLength={20}
-          value={ownerPhone}
-          onChange={(event) => setOwnerPhone(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-gym-phone">Gym phone</label>
-        <input
-          id="edit-gym-phone"
-          maxLength={20}
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-gym-email">Gym email</label>
-        <input
-          id="edit-gym-email"
-          type="email"
-          maxLength={320}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-address">Address</label>
-        <input
-          id="edit-address"
-          maxLength={300}
-          value={addressLine}
-          onChange={(event) => setAddressLine(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-city">City</label>
-        <input
-          id="edit-city"
-          maxLength={100}
-          value={city}
-          onChange={(event) => setCity(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-state">State</label>
-        <input
-          id="edit-state"
-          maxLength={100}
-          value={state}
-          onChange={(event) => setState(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-pin">PIN code</label>
-        <input
-          id="edit-pin"
-          maxLength={20}
-          value={pinCode}
-          onChange={(event) => setPinCode(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-timezone">Timezone</label>
-        <input
-          id="edit-timezone"
-          required
-          value={timezone}
-          onChange={(event) => setTimezone(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-currency">Currency</label>
-        <input
-          id="edit-currency"
-          required
-          maxLength={3}
-          value={currencyCode}
-          onChange={(event) => setCurrencyCode(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-fy">Financial year start</label>
-        <select
-          id="edit-fy"
-          value={financialYearStartMonth}
-          onChange={(event) => setFinancialYearStartMonth(Number(event.target.value))}
-        >
-          {MONTHS.map((month) => (
-            <option key={month.value} value={month.value}>
-              {month.label}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-opening">Opening date</label>
-        <input
-          id="edit-opening"
-          type="date"
-          value={openingDate}
-          onChange={(event) => setOpeningDate(event.target.value)}
-        />
-      </div>
-      <div className="platform__field">
-        <label htmlFor="edit-reason">Reason</label>
-        <textarea
-          id="edit-reason"
-          required
-          rows={3}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        />
-      </div>
-      <div className="platform__actions">
-        <button className="platform__button" type="submit" disabled={submitting}>
-          Save changes
-        </button>
+      <section className="platform__form-section">
+        <h4 className="platform__form-section-title">Gym</h4>
+        <div className="platform__form-grid">
+          <div className="platform__field platform__field--full">
+            <label htmlFor="edit-gym-name">
+              Gym name <span className="platform__required" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="edit-gym-name"
+              required
+              maxLength={200}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-gym-phone">
+              Gym phone <span className="platform__required" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="edit-gym-phone"
+              required
+              maxLength={20}
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-gym-email">Gym email</label>
+            <input
+              id="edit-gym-email"
+              type="email"
+              maxLength={320}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="platform__form-section">
+        <h4 className="platform__form-section-title">Owner</h4>
+        <div className="platform__form-grid">
+          <div className="platform__field platform__field--full">
+            <label htmlFor="edit-owner-email">Owner email</label>
+            <input
+              id="edit-owner-email"
+              type="email"
+              maxLength={320}
+              value={ownerEmail}
+              onChange={(event) => setOwnerEmail(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-owner-name">
+              Owner full name <span className="platform__required" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="edit-owner-name"
+              required
+              maxLength={200}
+              value={ownerFullName}
+              onChange={(event) => setOwnerFullName(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-owner-phone">
+              Owner phone <span className="platform__required" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="edit-owner-phone"
+              required
+              maxLength={20}
+              value={ownerPhone}
+              onChange={(event) => setOwnerPhone(event.target.value)}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="platform__form-section">
+        <h4 className="platform__form-section-title">Location</h4>
+        <div className="platform__form-grid">
+          <div className="platform__field platform__field--full">
+            <label htmlFor="edit-address">Address</label>
+            <input
+              id="edit-address"
+              maxLength={300}
+              value={addressLine}
+              onChange={(event) => setAddressLine(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-city">City</label>
+            <input
+              id="edit-city"
+              maxLength={100}
+              value={city}
+              onChange={(event) => setCity(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-state">State</label>
+            <input
+              id="edit-state"
+              maxLength={100}
+              value={state}
+              onChange={(event) => setState(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-pin">PIN code</label>
+            <input
+              id="edit-pin"
+              maxLength={20}
+              value={pinCode}
+              onChange={(event) => setPinCode(event.target.value)}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="platform__form-section">
+        <h4 className="platform__form-section-title">Settings</h4>
+        <div className="platform__form-grid">
+          <div className="platform__field">
+            <label htmlFor="edit-timezone">
+              Timezone <span className="platform__required" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="edit-timezone"
+              required
+              value={timezone}
+              onChange={(event) => setTimezone(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-currency">
+              Currency <span className="platform__required" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="edit-currency"
+              required
+              maxLength={3}
+              value={currencyCode}
+              onChange={(event) => setCurrencyCode(event.target.value)}
+            />
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-fy">Financial year start</label>
+            <select
+              id="edit-fy"
+              value={financialYearStartMonth}
+              onChange={(event) => setFinancialYearStartMonth(Number(event.target.value))}
+            >
+              {MONTHS.map((month) => (
+                <option key={month.value} value={month.value}>
+                  {month.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="platform__field">
+            <label htmlFor="edit-opening">
+              Opening date <span className="platform__required" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="edit-opening"
+              type="date"
+              required
+              value={openingDate}
+              onChange={(event) => setOpeningDate(event.target.value)}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="platform__form-section">
+        <h4 className="platform__form-section-title">Note</h4>
+        <div className="platform__field">
+          <label htmlFor="edit-note">
+            Note <span className="platform__required" aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id="edit-note"
+            required
+            rows={3}
+            placeholder="Short note for your records (for example: corrected owner contact)"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </div>
+      </section>
+
+      <div className="platform__actions platform__actions--end">
         <button
-          className="platform__button platform__button--ghost"
+          className="button button--secondary"
           type="button"
           disabled={submitting}
           onClick={onCancel}
         >
           Cancel
+        </button>
+        <button className="button" type="submit" disabled={submitting}>
+          Save changes
         </button>
       </div>
     </form>

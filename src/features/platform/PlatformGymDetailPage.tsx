@@ -15,6 +15,39 @@ import {
   reasonIsValid,
 } from "./platformDisplay";
 
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function statusClass(status: string): string {
+  if (status === "suspended") return "platform__status platform__status--suspended";
+  if (status === "active") return "platform__status platform__status--active";
+  return "platform__status";
+}
+
+function formatAddress(gym: PlatformGym): string {
+  const parts = [gym.address_line, gym.city, gym.state, gym.pin_code].filter(
+    (part) => part && String(part).trim(),
+  );
+  return parts.length > 0 ? parts.join(", ") : "—";
+}
+
+function financialYearLabel(month: number | null | undefined): string {
+  if (!month || month < 1 || month > 12) return "—";
+  return MONTHS[month - 1] ?? "—";
+}
+
 export function PlatformGymDetailPage() {
   const { gymId = "" } = useParams();
   const { grants, refreshGrants } = useOutletContext<PlatformOutletContext>();
@@ -30,16 +63,11 @@ export function PlatformGymDetailPage() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    setGym(null);
     fetchPlatformGymDetail(gymId, controller.signal)
       .then((response) => setGym(response.data))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        if (err instanceof ApiClientError && err.code === "SUPPORT_ACCESS_REQUIRED") {
-          setError(null);
-          setGym(null);
-          return;
-        }
+        setGym(null);
         setError(
           err instanceof ApiClientError
             ? err.message
@@ -83,54 +111,40 @@ export function PlatformGymDetailPage() {
     return <p className="platform__empty">Gym not specified.</p>;
   }
 
-  if (!existingGrant && !gym) {
-    return (
-      <div>
-        <h3>Gym detail</h3>
-        {loading && <p className="platform__muted">Checking support access…</p>}
-        {error && <p className="platform__error">{error}</p>}
-        <p className="platform__muted">
-          An active read-only support grant is required. This does not create a gym membership or
-          impersonate the gym owner.
-        </p>
-        <form className="platform__dialog" onSubmit={(event) => void onStart(event)}>
-          <div className="platform__field">
-            <label htmlFor="detail-support-reason">Support reason</label>
-            <textarea
-              id="detail-support-reason"
-              value={reason}
-              required
-              rows={3}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </div>
-          <button className="platform__button" type="submit" disabled={starting}>
-            Start read-only support access
-          </button>
-        </form>
-        <p className="platform__note">
-          <Link className="platform__link" to="/platform/support">
-            Open support sessions
-          </Link>
-        </p>
-      </div>
-    );
-  }
+  const supportActive = Boolean(existingGrant) || Boolean(gym?.support_access?.active);
 
   return (
     <div>
-      <h3>{gym?.name ?? "Gym detail"}</h3>
+      <Link className="platform__back" to="/platform/gyms">
+        <span className="platform__back-arrow" aria-hidden="true">
+          ←
+        </span>
+        Back to gyms
+      </Link>
+      <h2 className="platform__page-title">{gym?.name ?? "Gym detail"}</h2>
+      <p className="platform__muted">
+        Platform gym profile. This does not switch you into the gym tenant.
+      </p>
+
       {loading && <p className="platform__muted">Loading gym…</p>}
       {error && <p className="platform__error">{error}</p>}
+
       {gym && (
         <>
-          <p className="platform__banner" role="status">
-            Read-only support access. Member names and phone numbers are not shown.
-          </p>
-          <dl className="members__grid">
+          {supportActive && (
+            <p className="platform__banner" role="status">
+              Read-only support access is active. Member names and phone numbers are not shown.
+            </p>
+          )}
+
+          <dl className="platform__detail-grid">
             <div>
               <dt>Operational status</dt>
-              <dd>{operationalStatusLabel(gym.status)}</dd>
+              <dd>
+                <span className={statusClass(gym.status)}>
+                  {operationalStatusLabel(gym.status)}
+                </span>
+              </dd>
             </div>
             <div>
               <dt>Live active members</dt>
@@ -141,10 +155,6 @@ export function PlatformGymDetailPage() {
               <dd>{gym.as_of_date}</dd>
             </div>
             <div>
-              <dt>Timezone</dt>
-              <dd>{gym.timezone}</dd>
-            </div>
-            <div>
               <dt>Owner / contact</dt>
               <dd>{ownerContact(gym.owner)}</dd>
             </div>
@@ -152,7 +162,61 @@ export function PlatformGymDetailPage() {
               <dt>Gym phone</dt>
               <dd>{gym.phone ?? "—"}</dd>
             </div>
+            <div>
+              <dt>Gym email</dt>
+              <dd>{gym.email ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Address</dt>
+              <dd>{formatAddress(gym)}</dd>
+            </div>
+            <div>
+              <dt>Timezone</dt>
+              <dd>{gym.timezone}</dd>
+            </div>
+            <div>
+              <dt>Currency</dt>
+              <dd>{gym.currency_code}</dd>
+            </div>
+            <div>
+              <dt>Financial year start</dt>
+              <dd>{financialYearLabel(gym.financial_year_start_month)}</dd>
+            </div>
+            <div>
+              <dt>Opening date</dt>
+              <dd>{gym.opening_date ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{gym.created_at ? gym.created_at.slice(0, 10) : "—"}</dd>
+            </div>
           </dl>
+
+          {gym.modules.length > 0 && (
+            <section className="platform__form-section">
+              <h3 className="platform__form-section-title">Modules</h3>
+              <ul className="platform__module-list">
+                {gym.modules.map((module) => (
+                  <li key={module.key}>
+                    <div>
+                      <strong>{module.label}</strong>
+                      <span className="platform__module-meta">{module.key}</span>
+                    </div>
+                    <span
+                      className={
+                        module.enabled
+                          ? "platform__status platform__status--active"
+                          : "platform__status"
+                      }
+                    >
+                      {module.enabled ? "Enabled" : "Disabled"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <p className="platform__note">
             <Link className="platform__link" to={`/platform/billing/${gym.id}`}>
               Subscription billing
@@ -166,6 +230,33 @@ export function PlatformGymDetailPage() {
               Support sessions
             </Link>
           </p>
+
+          {!supportActive && (
+            <form className="platform__dialog" onSubmit={(event) => void onStart(event)}>
+              <h3 className="platform__form-section-title">Start support access</h3>
+              <p className="platform__muted">
+                Optional. Starts a read-only support session for this gym. It does not create a gym
+                membership or impersonate the owner.
+              </p>
+              <div className="platform__field">
+                <label htmlFor="detail-support-reason">
+                  Support reason <span className="platform__required" aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="detail-support-reason"
+                  value={reason}
+                  required
+                  rows={3}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </div>
+              <div className="platform__actions platform__actions--end">
+                <button className="button" type="submit" disabled={starting}>
+                  Start read-only support access
+                </button>
+              </div>
+            </form>
+          )}
         </>
       )}
     </div>

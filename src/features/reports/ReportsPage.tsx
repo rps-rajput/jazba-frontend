@@ -161,7 +161,7 @@ export function ReportsPage() {
           <button
             key={tab.key}
             type="button"
-            className={`button${activeTab === tab.key ? "" : " button--ghost"}`}
+            className={`button button--sm${activeTab === tab.key ? "" : " button--ghost"}`}
             onClick={() => setSearchParams({ tab: tab.key })}
           >
             {tab.label}
@@ -190,7 +190,7 @@ export function ReportsPage() {
               <span>Product profit</span>
               <button
                 type="button"
-                className="button button--ghost"
+                className="button button--ghost button--sm"
                 onClick={() => setShowProductProfit((value) => !value)}
               >
                 {showProductProfit ? "Hide sub-view" : "Show sub-view"}
@@ -245,32 +245,34 @@ export function ReportsPage() {
               </span>
             </div>
           </div>
-          <table className="reports__table">
-            <thead>
-              <tr>
-                <th>Month</th>
-                <th>Receipts</th>
-                <th>Sales</th>
-                <th>Purchases</th>
-                <th>Expenses</th>
-                <th>Refunds</th>
-                <th>Net</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cashFlow.months.map((row) => (
-                <tr key={row.month}>
-                  <td>{row.month}</td>
-                  <td>{row.membership_receipts}</td>
-                  <td>{row.product_sales}</td>
-                  <td>{row.product_purchases}</td>
-                  <td>{row.operating_expenses}</td>
-                  <td>{row.membership_refunds}</td>
-                  <td>{row.net_cash}</td>
+          <div className="reports__table-wrap">
+            <table className="reports__table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Receipts</th>
+                  <th>Sales</th>
+                  <th>Purchases</th>
+                  <th>Expenses</th>
+                  <th>Refunds</th>
+                  <th>Net</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {cashFlow.months.map((row) => (
+                  <tr key={row.month}>
+                    <td>{row.month}</td>
+                    <td>{row.membership_receipts}</td>
+                    <td>{row.product_sales}</td>
+                    <td>{row.product_purchases}</td>
+                    <td>{row.operating_expenses}</td>
+                    <td>{row.membership_refunds}</td>
+                    <td>{row.net_cash}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <ul className="reports__notes">
             {cashFlow.notes.map((note) => (
               <li key={note}>{note}</li>
@@ -315,36 +317,38 @@ export function ReportsPage() {
               </span>
             </div>
           </div>
-          <table className="reports__table">
-            <thead>
-              <tr>
-                <th>Month</th>
-                <th>Net membership</th>
-                <th>Product sales</th>
-                <th>COGS</th>
-                <th>Expenses</th>
-                <th>Stock loss</th>
-                <th>Surplus</th>
-              </tr>
-            </thead>
-            <tbody>
-              {earnings.months.map((row) => (
-                <tr key={row.month}>
-                  <td>{row.month}</td>
-                  <td>{row.net_membership_earnings}</td>
-                  <td>{row.product_sales}</td>
-                  <td>{row.sale_cogs ?? "—"}</td>
-                  <td>{row.operating_expenses}</td>
-                  <td>{row.stock_loss ?? "—"}</td>
-                  <td>
-                    {earnings.surplus_partial
-                      ? (row.partial_operating_surplus ?? "—")
-                      : (row.estimated_operating_surplus ?? "—")}
-                  </td>
+          <div className="reports__table-wrap">
+            <table className="reports__table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Net membership</th>
+                  <th>Product sales</th>
+                  <th>COGS</th>
+                  <th>Expenses</th>
+                  <th>Stock loss</th>
+                  <th>Surplus</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {earnings.months.map((row) => (
+                  <tr key={row.month}>
+                    <td>{row.month}</td>
+                    <td>{row.net_membership_earnings}</td>
+                    <td>{row.product_sales}</td>
+                    <td>{row.sale_cogs ?? "—"}</td>
+                    <td>{row.operating_expenses}</td>
+                    <td>{row.stock_loss ?? "—"}</td>
+                    <td>
+                      {earnings.surplus_partial
+                        ? (row.partial_operating_surplus ?? "—")
+                        : (row.estimated_operating_surplus ?? "—")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="reports__note">
             As of {earnings.as_of}. Costs included: {earnings.costs_included ? "yes" : "no"}
             {earnings.surplus_partial
@@ -383,30 +387,32 @@ export function ReportsPage() {
               {productProfit.items.length === 0 ? (
                 <p className="reports__muted">No product sales in this period.</p>
               ) : (
-                <table className="reports__table">
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th>Qty</th>
-                      <th>Revenue</th>
-                      <th>COGS</th>
-                      <th>Profit</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {productProfit.items.map((item) => (
-                      <tr key={item.product_id}>
-                        <td>
-                          <Link to={`/products/${item.product_id}`}>{item.name}</Link>
-                        </td>
-                        <td>{item.quantity_sold}</td>
-                        <td>{item.revenue}</td>
-                        <td>{item.cogs}</td>
-                        <td>{item.gross_profit}</td>
+                <div className="reports__table-wrap">
+                  <table className="reports__table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Revenue</th>
+                        <th>COGS</th>
+                        <th>Profit</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {productProfit.items.map((item) => (
+                        <tr key={item.product_id}>
+                          <td>
+                            <Link to={`/products/${item.product_id}`}>{item.name}</Link>
+                          </td>
+                          <td>{item.quantity_sold}</td>
+                          <td>{item.revenue}</td>
+                          <td>{item.cogs}</td>
+                          <td>{item.gross_profit}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </>
           )}
@@ -431,28 +437,30 @@ export function ReportsPage() {
           {valuation.items.length === 0 ? (
             <p className="reports__muted">No products yet.</p>
           ) : (
-            <table className="reports__table">
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Qty</th>
-                  <th>Avg cost</th>
-                  <th>Stock value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {valuation.items.map((item) => (
-                  <tr key={item.product_id}>
-                    <td>
-                      <Link to={`/products/${item.product_id}`}>{item.name}</Link>
-                    </td>
-                    <td>{item.quantity_on_hand}</td>
-                    <td>{item.average_cost ?? "—"}</td>
-                    <td>{item.stock_value}</td>
+            <div className="reports__table-wrap">
+              <table className="reports__table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Qty</th>
+                    <th>Avg cost</th>
+                    <th>Stock value</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {valuation.items.map((item) => (
+                    <tr key={item.product_id}>
+                      <td>
+                        <Link to={`/products/${item.product_id}`}>{item.name}</Link>
+                      </td>
+                      <td>{item.quantity_on_hand}</td>
+                      <td>{item.average_cost ?? "—"}</td>
+                      <td>{item.stock_value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <ul className="reports__notes">
             {valuation.notes.map((note) => (

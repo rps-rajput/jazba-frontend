@@ -71,6 +71,7 @@ describe("AttendancePage permission controls", () => {
       </GymAuthTree>,
     );
     await screen.findByText("M00001");
+    expect(screen.queryByRole("button", { name: /record punch/i })).toBeNull();
     expect(screen.queryByText("manual punch form")).toBeNull();
 
     cleanup();
@@ -84,7 +85,9 @@ describe("AttendancePage permission controls", () => {
         <AttendancePage />
       </GymAuthTree>,
     );
-    await screen.findByText("manual punch form");
+    await screen.findByText("M00001");
+    expect(screen.getByRole("button", { name: /record punch/i })).toBeTruthy();
+    expect(screen.queryByText("manual punch form")).toBeNull();
   });
 
   it("shows edit only with attendance.edit and void only for owner", async () => {

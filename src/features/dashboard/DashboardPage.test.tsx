@@ -1,4 +1,5 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GymAuthTree, gymAuthValue, gymProfile } from "../auth/gymAuthTestUtils";
@@ -45,9 +46,18 @@ const paymentData = {
   collections_this_month: "500.00",
   outstanding_total: "50.00",
   members_with_outstanding: 1,
+  due_soon_members: 2,
+  due_soon_outstanding: "500.00",
+  due_soon_window_days: 7,
   payments_recorded_this_month: 2,
   payments_reversed_this_month: 0,
 };
+
+const listPaymentDues = vi.fn();
+
+vi.mock("../../services/paymentService", () => ({
+  listPaymentDues: (...args: unknown[]) => listPaymentDues(...args),
+}));
 
 const attendanceData = {
   date: "2026-12-01",
@@ -90,12 +100,14 @@ describe("DashboardPage metrics authorization", () => {
   afterEach(() => cleanup());
 
   beforeEach(() => {
+    window.localStorage.clear();
     fetchMemberMetrics.mockReset();
     fetchPaymentMetrics.mockReset();
     fetchAttendanceMetrics.mockReset();
     fetchCashFlowReport.mockReset();
     fetchEarningsReport.mockReset();
     fetchInventoryValuationReport.mockReset();
+    listPaymentDues.mockReset();
     fetchMemberMetrics.mockResolvedValue({ data: memberData, meta: {} });
     fetchPaymentMetrics.mockResolvedValue({ data: paymentData, meta: {} });
     fetchAttendanceMetrics.mockResolvedValue({ data: attendanceData, meta: {} });
@@ -114,6 +126,29 @@ describe("DashboardPage metrics authorization", () => {
       data: { totals: { stock_value: "0.00" } },
       meta: {},
     });
+    listPaymentDues.mockResolvedValue({
+      data: {
+        items: [
+          {
+            membership_id: "ms1",
+            member_id: "m1",
+            member_code: "J-1",
+            full_name: "Asha Rao",
+            phone: "919555000201",
+            is_active: true,
+            plan_name: "Monthly",
+            start_date: "2026-11-25",
+            end_date: "2026-12-02",
+            membership_status: "active",
+            amount_due: "500.00",
+            amount_paid: "0.00",
+            amount_outstanding: "500.00",
+            payment_status: "unpaid",
+          },
+        ],
+      },
+      meta: { total: 1, due_within_days: 7, total_outstanding: "500.00" },
+    });
   });
 
   it("owner with core_ops enabled sees all three metrics sections", async () => {
@@ -121,6 +156,7 @@ describe("DashboardPage metrics authorization", () => {
     expect(await screen.findByTestId("dashboard-member-metrics")).toBeTruthy();
     expect(screen.getByTestId("dashboard-payment-metrics")).toBeTruthy();
     expect(screen.getByTestId("dashboard-attendance-metrics")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-live-clock")).toBeTruthy();
     expect(fetchMemberMetrics).toHaveBeenCalled();
     expect(fetchPaymentMetrics).toHaveBeenCalled();
     expect(fetchAttendanceMetrics).toHaveBeenCalled();
@@ -252,12 +288,14 @@ describe("DashboardPage footer link permissions", () => {
   afterEach(() => cleanup());
 
   beforeEach(() => {
+    window.localStorage.clear();
     fetchMemberMetrics.mockReset();
     fetchPaymentMetrics.mockReset();
     fetchAttendanceMetrics.mockReset();
     fetchCashFlowReport.mockReset();
     fetchEarningsReport.mockReset();
     fetchInventoryValuationReport.mockReset();
+    listPaymentDues.mockReset();
     fetchMemberMetrics.mockResolvedValue({ data: memberData, meta: {} });
     fetchPaymentMetrics.mockResolvedValue({ data: paymentData, meta: {} });
     fetchAttendanceMetrics.mockResolvedValue({ data: attendanceData, meta: {} });
@@ -275,6 +313,29 @@ describe("DashboardPage footer link permissions", () => {
     fetchInventoryValuationReport.mockResolvedValue({
       data: { totals: { stock_value: "0.00" } },
       meta: {},
+    });
+    listPaymentDues.mockResolvedValue({
+      data: {
+        items: [
+          {
+            membership_id: "ms1",
+            member_id: "m1",
+            member_code: "J-1",
+            full_name: "Asha Rao",
+            phone: "919555000201",
+            is_active: true,
+            plan_name: "Monthly",
+            start_date: "2026-11-25",
+            end_date: "2026-12-02",
+            membership_status: "active",
+            amount_due: "500.00",
+            amount_paid: "0.00",
+            amount_outstanding: "500.00",
+            payment_status: "unpaid",
+          },
+        ],
+      },
+      meta: { total: 1, due_within_days: 7, total_outstanding: "500.00" },
     });
   });
 
@@ -387,3 +448,246 @@ describe("DashboardPage footer link permissions", () => {
     expect(screen.queryByTestId("dashboard-footer-links")).toBeNull();
   });
 });
+
+describe("DashboardPage customize layout", () => {
+  afterEach(() => cleanup());
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    fetchMemberMetrics.mockReset();
+    fetchPaymentMetrics.mockReset();
+    fetchAttendanceMetrics.mockReset();
+    fetchCashFlowReport.mockReset();
+    fetchEarningsReport.mockReset();
+    fetchInventoryValuationReport.mockReset();
+    listPaymentDues.mockReset();
+    fetchMemberMetrics.mockResolvedValue({ data: memberData, meta: {} });
+    fetchPaymentMetrics.mockResolvedValue({ data: paymentData, meta: {} });
+    fetchAttendanceMetrics.mockResolvedValue({ data: attendanceData, meta: {} });
+    fetchCashFlowReport.mockResolvedValue({
+      data: { totals: { net_cash: "0.00" } },
+      meta: {},
+    });
+    fetchEarningsReport.mockResolvedValue({
+      data: {
+        surplus_partial: false,
+        totals: { estimated_operating_surplus: "0.00" },
+      },
+      meta: {},
+    });
+    fetchInventoryValuationReport.mockResolvedValue({
+      data: { totals: { stock_value: "0.00" } },
+      meta: {},
+    });
+    listPaymentDues.mockResolvedValue({
+      data: {
+        items: [
+          {
+            membership_id: "ms1",
+            member_id: "m1",
+            member_code: "J-1",
+            full_name: "Asha Rao",
+            phone: "919555000201",
+            is_active: true,
+            plan_name: "Monthly",
+            start_date: "2026-11-25",
+            end_date: "2026-12-02",
+            membership_status: "active",
+            amount_due: "500.00",
+            amount_paid: "0.00",
+            amount_outstanding: "500.00",
+            payment_status: "unpaid",
+          },
+        ],
+      },
+      meta: { total: 1, due_within_days: 7, total_outstanding: "500.00" },
+    });
+  });
+
+  it("does not change the dashboard until Done is clicked", async () => {
+    const user = userEvent.setup();
+    renderDashboard("GYM_OWNER", []);
+    expect(await screen.findByTestId("dashboard-metric-attendance.visitors_today")).toBeTruthy();
+
+    await user.click(screen.getByTestId("dashboard-customize"));
+    await user.click(screen.getByTestId("dashboard-customize-attendance.visitors_today"));
+    expect(screen.getByTestId("dashboard-metric-attendance.visitors_today")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: /^done$/i }));
+    expect(screen.queryByRole("dialog", { name: /customize dashboard/i })).toBeNull();
+    expect(screen.queryByTestId("dashboard-metric-attendance.visitors_today")).toBeNull();
+    expect(screen.getByTestId("dashboard-attendance-metrics")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-customize").textContent).toMatch(/1 hidden/i);
+
+    await user.click(screen.getByTestId("dashboard-customize"));
+    await user.click(screen.getByTestId("dashboard-customize-attendance.visitors_today"));
+    expect(screen.queryByTestId("dashboard-metric-attendance.visitors_today")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /^done$/i }));
+    expect(screen.getByTestId("dashboard-metric-attendance.visitors_today")).toBeTruthy();
+  });
+
+  it("discards draft changes on Cancel", async () => {
+    const user = userEvent.setup();
+    renderDashboard("GYM_OWNER", []);
+    expect(await screen.findByTestId("dashboard-metric-attendance.visitors_today")).toBeTruthy();
+
+    await user.click(screen.getByTestId("dashboard-customize"));
+    await user.click(screen.getByTestId("dashboard-customize-attendance.visitors_today"));
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+    expect(screen.getByTestId("dashboard-metric-attendance.visitors_today")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-customize").textContent).not.toMatch(/hidden/i);
+  });
+
+  it("resets hidden metrics to the default layout after Done", async () => {
+    const user = userEvent.setup();
+    renderDashboard("GYM_OWNER", []);
+    expect(await screen.findByTestId("dashboard-metric-payments.collections_today")).toBeTruthy();
+
+    await user.click(screen.getByTestId("dashboard-customize"));
+    await user.click(screen.getByTestId("dashboard-customize-payments.collections_today"));
+    await user.click(screen.getByRole("button", { name: /^done$/i }));
+    expect(screen.queryByTestId("dashboard-metric-payments.collections_today")).toBeNull();
+
+    await user.click(screen.getByTestId("dashboard-customize"));
+    await user.click(screen.getByRole("button", { name: /reset defaults/i }));
+    expect(screen.queryByTestId("dashboard-metric-payments.collections_today")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /^done$/i }));
+    expect(screen.getByTestId("dashboard-metric-payments.collections_today")).toBeTruthy();
+  });
+
+  it("does not offer payment widgets when the employee lacks payments.view", async () => {
+    const user = userEvent.setup();
+    renderDashboard("GYM_EMPLOYEE", ["members.view"]);
+    expect(await screen.findByTestId("dashboard-member-metrics")).toBeTruthy();
+
+    await user.click(screen.getByTestId("dashboard-customize"));
+    expect(screen.queryByTestId("dashboard-customize-payments.collections_today")).toBeNull();
+    expect(screen.queryByTestId("dashboard-customize-payments.due_soon")).toBeNull();
+    expect(screen.getByTestId("dashboard-customize-members.active")).toBeTruthy();
+  });
+});
+
+describe("DashboardPage fees due soon", () => {
+  afterEach(() => cleanup());
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    fetchMemberMetrics.mockReset();
+    fetchPaymentMetrics.mockReset();
+    fetchAttendanceMetrics.mockReset();
+    fetchCashFlowReport.mockReset();
+    fetchEarningsReport.mockReset();
+    fetchInventoryValuationReport.mockReset();
+    listPaymentDues.mockReset();
+    fetchMemberMetrics.mockResolvedValue({ data: memberData, meta: {} });
+    fetchPaymentMetrics.mockResolvedValue({ data: paymentData, meta: {} });
+    fetchAttendanceMetrics.mockResolvedValue({ data: attendanceData, meta: {} });
+    fetchCashFlowReport.mockResolvedValue({
+      data: { totals: { net_cash: "0.00" } },
+      meta: {},
+    });
+    fetchEarningsReport.mockResolvedValue({
+      data: {
+        surplus_partial: false,
+        totals: { estimated_operating_surplus: "0.00" },
+      },
+      meta: {},
+    });
+    fetchInventoryValuationReport.mockResolvedValue({
+      data: { totals: { stock_value: "0.00" } },
+      meta: {},
+    });
+    listPaymentDues.mockResolvedValue({
+      data: {
+        items: [
+          {
+            membership_id: "ms1",
+            member_id: "m1",
+            member_code: "J-1",
+            full_name: "Asha Rao",
+            phone: "919555000201",
+            is_active: true,
+            plan_name: "Monthly",
+            start_date: "2026-11-25",
+            end_date: "2026-12-02",
+            membership_status: "active",
+            amount_due: "500.00",
+            amount_paid: "0.00",
+            amount_outstanding: "500.00",
+            payment_status: "unpaid",
+          },
+        ],
+      },
+      meta: { total: 1, due_within_days: 7, total_outstanding: "500.00" },
+    });
+  });
+
+  it("opens the due-soon list and marks WhatsApp as reminded once the draft opens", async () => {
+    const user = userEvent.setup();
+    renderDashboard("GYM_OWNER", []);
+    expect(await screen.findByTestId("dashboard-metric-payments.due_soon")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-metric-payments.due_soon").textContent).toMatch(/2 members/);
+    expect(screen.getByTestId("dashboard-metric-payments.due_soon").textContent).toMatch(/INR 500.00/);
+
+    await user.click(screen.getByTestId("dashboard-metric-payments.due_soon"));
+    expect(await screen.findByRole("dialog", { name: /fees due in next 7 days/i })).toBeTruthy();
+    expect(screen.getByText("Asha Rao")).toBeTruthy();
+    expect(listPaymentDues).toHaveBeenCalledWith(
+      "g1",
+      expect.objectContaining({ dueWithinDays: 7 }),
+      expect.anything(),
+    );
+
+    const notify = screen.getByTestId("dashboard-dues-whatsapp-ms1");
+    expect(notify.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/919555000201\?text=/);
+    expect(screen.queryByText(/Reminded today/i)).toBeNull();
+
+    await user.click(notify);
+    expect(await screen.findByText(/Reminded today/i)).toBeTruthy();
+  });
+
+  it("switches the due window and overdue tab", async () => {
+    const user = userEvent.setup();
+    renderDashboard("GYM_OWNER", []);
+    await user.click(await screen.findByTestId("dashboard-metric-payments.due_soon"));
+    expect(await screen.findByRole("dialog", { name: /fees due in next 7 days/i })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: /^14 days$/i }));
+    expect(await screen.findByRole("dialog", { name: /fees due in next 14 days/i })).toBeTruthy();
+    expect(listPaymentDues).toHaveBeenCalledWith(
+      "g1",
+      expect.objectContaining({ dueWithinDays: 14 }),
+      expect.anything(),
+    );
+
+    await user.click(screen.getByRole("button", { name: /^overdue$/i }));
+    expect(await screen.findByRole("dialog", { name: /overdue fees/i })).toBeTruthy();
+    expect(listPaymentDues).toHaveBeenCalledWith(
+      "g1",
+      expect.objectContaining({ overdue: true }),
+      expect.anything(),
+    );
+  });
+
+  it("lets the owner edit the WhatsApp draft and uses it in the link", async () => {
+    const user = userEvent.setup();
+    renderDashboard("GYM_OWNER", []);
+    await user.click(await screen.findByTestId("dashboard-metric-payments.due_soon"));
+    await screen.findByRole("dialog", { name: /fees due in next 7 days/i });
+
+    await user.click(screen.getByRole("button", { name: /edit message/i }));
+    const input = screen.getByTestId("whatsapp-template-input");
+    fireEvent.change(input, { target: { value: "Pay {amount} to {gym}" } });
+    expect(screen.getByTestId("whatsapp-template-preview").textContent).toMatch(
+      /Pay 500\.00 to Gym/,
+    );
+
+    const href = screen.getByTestId("dashboard-dues-whatsapp-ms1").getAttribute("href") ?? "";
+    expect(decodeURIComponent(href)).toContain("Pay 500.00 to Gym");
+  });
+});
+
+

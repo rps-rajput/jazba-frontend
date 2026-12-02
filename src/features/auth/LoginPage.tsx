@@ -68,8 +68,10 @@ export function LoginPage() {
         </button>
       </div>
 
-      <div className="auth-form__links">
+      <div className="auth-form__links auth-form__links--end">
+        {/* Accounts are provisioned by admin/invite — self-serve signup hidden for now.
         <Link to="/signup">Create account</Link>
+        */}
         <Link to="/forgot-password">Forgot password</Link>
       </div>
     </form>

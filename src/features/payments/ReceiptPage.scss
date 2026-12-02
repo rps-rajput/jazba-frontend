@@ -1,8 +1,38 @@
+@use "../../styles/breakpoints" as bp;
+
 .receipt {
   padding: var(--jazba-space-4);
   border-radius: var(--jazba-radius);
-  background: rgba(22, 40, 32, 0.92);
-  border: 1px solid rgba(62, 207, 142, 0.18);
+  background: var(--jazba-neutral-surface);
+  border: 1px solid var(--jazba-neutral-border);
+  color: var(--jazba-neutral-text);
+  box-shadow: 0 8px 24px rgba(var(--jazba-primary-rgb), 0.04);
+}
+
+.receipt__page-title {
+  margin: 0 0 var(--jazba-space-2);
+  font-family: var(--jazba-font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--jazba-neutral-text);
+}
+
+.receipt__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 var(--jazba-space-3);
+  color: var(--jazba-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.receipt__back:hover,
+.receipt__back:focus-visible {
+  text-decoration: none;
+  opacity: 0.82;
 }
 
 .receipt__toolbar {
@@ -12,17 +42,16 @@
   justify-content: space-between;
   align-items: end;
   margin-bottom: var(--jazba-space-4);
-}
-
-.receipt h2 {
-  margin: 0 0 var(--jazba-space-2);
+  padding-bottom: var(--jazba-space-4);
+  border-bottom: 1px solid var(--jazba-neutral-border);
 }
 
 .receipt__intro,
 .receipt__muted,
 .receipt__empty {
   margin: 0;
-  color: var(--jazba-color-muted);
+  color: var(--jazba-neutral-muted);
+  line-height: 1.5;
 }
 
 .receipt__error {
@@ -33,36 +62,16 @@
 .receipt__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--jazba-space-3);
+  gap: var(--jazba-space-2);
   align-items: center;
-}
-
-.receipt__print {
-  border: 0;
-  border-radius: 8px;
-  padding: 0.65rem 1rem;
-  background: var(--jazba-color-accent);
-  color: #062016;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.receipt__print:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.receipt__link {
-  color: var(--jazba-color-accent);
-  text-decoration: none;
 }
 
 .receipt__sheet {
   padding: var(--jazba-space-4);
-  border-radius: 10px;
-  background: #f7faf8;
-  color: #12201a;
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-bg);
+  border: 1px solid var(--jazba-neutral-border);
+  color: var(--jazba-neutral-text);
 }
 
 .receipt__header {
@@ -72,83 +81,205 @@
   justify-content: space-between;
   margin-bottom: var(--jazba-space-4);
   padding-bottom: var(--jazba-space-3);
-  border-bottom: 1px solid rgba(18, 32, 26, 0.12);
+  border-bottom: 1px solid var(--jazba-neutral-border);
 }
 
 .receipt__eyebrow {
   margin: 0 0 var(--jazba-space-1);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: 0.75rem;
-  color: #5d7267;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--jazba-primary);
 }
 
-.receipt__header h3 {
+.receipt__gym-name {
   margin: 0 0 var(--jazba-space-2);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--jazba-neutral-text);
 }
 
 .receipt__contact {
   margin: 0;
-  color: #44574e;
+  color: var(--jazba-neutral-muted);
   line-height: 1.45;
+  font-size: 0.92rem;
 }
 
 .receipt__meta {
   display: grid;
-  gap: var(--jazba-space-2);
-  min-width: 12rem;
+  gap: 0.75rem;
+  min-width: 13rem;
 }
 
-.receipt__meta p {
+.receipt__meta-row {
   display: grid;
-  gap: 0.15rem;
-  margin: 0;
+  gap: 0.2rem;
 }
 
-.receipt__meta span {
-  font-size: 0.8rem;
-  color: #5d7267;
+.receipt__label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jazba-neutral-muted);
 }
 
-.receipt__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+.receipt__meta-value {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--jazba-neutral-text);
+}
+
+.receipt__status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.3;
+  background: var(--jazba-neutral-surface);
+  color: var(--jazba-neutral-muted);
+  border: 1px solid var(--jazba-neutral-border);
+}
+
+.receipt__status--ok {
+  background: rgba(2, 122, 72, 0.12);
+  color: var(--jazba-color-success);
+  border-color: transparent;
+}
+
+.receipt__status--danger {
+  background: rgba(180, 35, 24, 0.12);
+  color: var(--jazba-color-danger);
+  border-color: transparent;
+}
+
+.receipt__amount-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   gap: var(--jazba-space-3);
-  margin: 0;
-}
-
-.receipt__grid dt {
-  margin: 0 0 0.2rem;
-  font-size: 0.8rem;
-  color: #5d7267;
-}
-
-.receipt__grid dd {
-  margin: 0;
-  font-weight: 600;
+  margin: 0 0 var(--jazba-space-4);
+  padding: 1rem 1.1rem;
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-surface);
+  border: 1px solid var(--jazba-neutral-border);
 }
 
 .receipt__amount {
-  font-size: 1.25rem;
+  margin: 0.25rem 0 0;
+  font-size: 1.65rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--jazba-primary);
+  line-height: 1.2;
+}
+
+.receipt__amount-side {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 1.25rem;
+  row-gap: 0.2rem;
+  align-content: center;
+}
+
+.receipt__amount-side .receipt__label {
+  grid-column: 1;
+}
+
+.receipt__amount-side-value {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--jazba-neutral-text);
+}
+
+.receipt__sections {
+  display: grid;
+  gap: var(--jazba-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.receipt__card {
+  padding: 1rem 1.1rem;
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-surface);
+  border: 1px solid var(--jazba-neutral-border);
+}
+
+.receipt__section-title {
+  margin: 0 0 var(--jazba-space-3);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jazba-neutral-muted);
+}
+
+.receipt__kv {
+  display: grid;
+  gap: 0.75rem 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.receipt__kv > div {
+  min-width: 0;
+}
+
+.receipt__kv dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jazba-neutral-muted);
+}
+
+.receipt__kv dd {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--jazba-neutral-text);
+  word-break: break-word;
 }
 
 .receipt__note,
 .receipt__reversal {
   margin: var(--jazba-space-4) 0 0;
   padding-top: var(--jazba-space-3);
-  border-top: 1px solid rgba(18, 32, 26, 0.12);
+  border-top: 1px solid var(--jazba-neutral-border);
   line-height: 1.45;
+  color: var(--jazba-neutral-text);
 }
 
-.receipt__note span {
-  display: block;
-  margin-bottom: 0.2rem;
-  font-size: 0.8rem;
-  color: #5d7267;
+.receipt__note .receipt__label {
+  margin-bottom: 0.25rem;
 }
 
 .receipt__reversal {
-  color: #9b3a3a;
+  color: var(--jazba-color-danger);
+  font-weight: 600;
+}
+
+@media (max-width: bp.$md-max) {
+  .receipt {
+    padding: var(--jazba-space-3);
+  }
+
+  .receipt__sections {
+    grid-template-columns: 1fr;
+  }
+
+  .receipt__amount-side {
+    width: 100%;
+  }
 }
 
 @media print {
@@ -156,24 +287,56 @@
     background: #fff !important;
   }
 
-  .app-shell__header,
-  .app-shell__nav,
-  .no-print {
-    display: none !important;
-  }
-
-  .app-shell__main {
-    padding: 0 !important;
-  }
-
   .receipt {
-    border: 0;
-    background: #fff;
-    padding: 0;
+    border: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    color: #000 !important;
   }
 
   .receipt__sheet {
-    border-radius: 0;
-    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+
+  .receipt__header,
+  .receipt__amount-banner,
+  .receipt__note,
+  .receipt__reversal {
+    break-inside: avoid;
+  }
+
+  .receipt__sections {
+    display: block !important;
+  }
+
+  .receipt__card {
+    break-inside: avoid;
+    margin-bottom: 0.75rem;
+  }
+
+  .receipt__card,
+  .receipt__amount-banner {
+    border-color: #ccc !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .receipt__amount,
+  .receipt__eyebrow,
+  .receipt__gym-name,
+  .receipt__meta-value,
+  .receipt__kv dd,
+  .receipt__amount-side-value {
+    color: #000 !important;
+  }
+
+  .receipt__status {
+    border: 1px solid #999 !important;
+    background: #fff !important;
+    color: #000 !important;
   }
 }

@@ -1,30 +1,25 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { PlatformLayout } from "./PlatformLayout";
-import { PlatformAuthTree } from "./platformTestUtils";
+import { AuthContext } from "../auth/authContext";
+import { AppShell } from "../../layouts/AppShell";
+import { platformAuthValue } from "./platformTestUtils";
 
-vi.mock("../../services/platformService", () => ({
-  listSupportAccess: vi.fn(async () => ({ data: { items: [] } })),
-}));
-
-describe("PlatformLayout billing nav", () => {
+describe("Platform sidebar billing nav", () => {
   afterEach(() => cleanup());
 
-  it("exposes Billing navigation for platform admins", () => {
+  it("exposes Billing navigation for platform admins in the sidebar", () => {
     render(
-      <PlatformAuthTree initialEntries={["/platform"]}>
-        <Routes>
-          <Route path="/platform" element={<PlatformLayout />}>
-            <Route index element={<p>dashboard</p>} />
-          </Route>
-        </Routes>
-      </PlatformAuthTree>,
+      <AuthContext.Provider value={platformAuthValue()}>
+        <MemoryRouter initialEntries={["/platform"]}>
+          <AppShell />
+        </MemoryRouter>
+      </AuthContext.Provider>,
     );
-    expect(screen.getByRole("link", { name: "Billing" })).toHaveAttribute(
-      "href",
-      "/platform/billing",
-    );
+    const platformNav = screen.getByRole("navigation", { name: "Platform" });
+    const billing = platformNav.querySelector('a[href="/platform/billing"]');
+    expect(billing).toBeTruthy();
+    expect(billing).toHaveTextContent("Billing");
   });
 });

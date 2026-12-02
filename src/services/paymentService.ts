@@ -51,12 +51,22 @@ export async function listMemberPayments(
 
 export async function listPaymentDues(
   gymId: string,
-  options: { page?: number; pageSize?: number } = {},
+  options: {
+    page?: number;
+    pageSize?: number;
+    dueWithinDays?: number;
+    overdue?: boolean;
+  } = {},
   signal?: AbortSignal,
 ) {
   const params = new URLSearchParams();
   if (options.page) params.set("page", String(options.page));
   if (options.pageSize) params.set("page_size", String(options.pageSize));
+  if (options.overdue) {
+    params.set("overdue", "true");
+  } else if (options.dueWithinDays != null) {
+    params.set("due_within_days", String(options.dueWithinDays));
+  }
   const query = params.toString();
   return apiRequest<PaymentDuesData>(
     `/api/v1/gyms/${gymId}/payments/dues${query ? `?${query}` : ""}`,

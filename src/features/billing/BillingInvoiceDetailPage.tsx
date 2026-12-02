@@ -86,9 +86,9 @@ export function BillingInvoiceDetailPage() {
 
   return (
     <section className="billing">
-      <div className="billing__actions">
-        <Link to="/billing">← Back to billing</Link>
-      </div>
+      <Link className="billing__back" to="/billing">
+        <span aria-hidden="true">←</span> Back to billing
+      </Link>
       <h2>Invoice detail</h2>
       {loading && <p className="billing__muted">Loading invoice…</p>}
       {error && <p className="billing__error">{error}</p>}

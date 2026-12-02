@@ -1,8 +1,7 @@
 import { Outlet } from "react-router-dom";
 
+import { AccessDenied } from "./AccessDenied";
 import { useAuth } from "./useAuth";
-
-import "../platform/PlatformPage.scss";
 
 export function RequirePlatformAdmin() {
   const { status, isPlatformAdmin } = useAuth();
@@ -17,10 +16,10 @@ export function RequirePlatformAdmin() {
 
   if (!isPlatformAdmin) {
     return (
-      <section className="platform">
-        <h2>Platform</h2>
-        <p>Platform Super Admin access is required.</p>
-      </section>
+      <AccessDenied
+        title="Platform"
+        message="Platform Super Admin access is required."
+      />
     );
   }
 

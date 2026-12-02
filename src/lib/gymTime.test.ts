@@ -2,12 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import {
   createServerOffsetClock,
+  formatLiveClockInZone,
   formatTimeInZone,
   isWithinManualBackdateWindow,
   shiftForInstant,
 } from "./gymTime";
 
 describe("gymTime", () => {
+  it("formats a live clock with seconds in the gym timezone", () => {
+    const instant = new Date("2026-12-02T04:45:08.000Z"); // 10:15:08 IST
+    const clock = formatLiveClockInZone(instant, "Asia/Kolkata");
+    expect(clock.date).toMatch(/2 Dec 2026/);
+    expect(clock.time).toMatch(/10:15:08/);
+    expect(clock.zone).toMatch(/IST|GMT\+5:30|India/);
+  });
+
   it("formats times in Asia/Kolkata and America/New_York", () => {
     const utc = "2026-11-26T06:30:00.000Z"; // 12:00 IST, 01:30 EST
     expect(formatTimeInZone(utc, "Asia/Kolkata")).toMatch(/12:00/);

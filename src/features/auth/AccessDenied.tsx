@@ -17,7 +17,9 @@ export function AccessDenied({
       <h2>{title}</h2>
       <p>{message}</p>
       <p>
-        <Link to={homeTo}>Back to dashboard</Link>
+        <Link className="button button--secondary button--sm" to={homeTo}>
+          Back to dashboard
+        </Link>
       </p>
     </section>
   );

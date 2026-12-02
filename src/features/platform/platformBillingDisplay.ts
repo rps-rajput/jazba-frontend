@@ -13,6 +13,13 @@ export function titleCommercialStatus(status: string | null | undefined): string
   }
 }
 
+export function commercialStatusClass(status: string | null | undefined): string {
+  if (status === "active") return "platform__status platform__status--active";
+  if (status === "trialing") return "platform__status platform__status--warning";
+  if (status === "cancelled") return "platform__status platform__status--suspended";
+  return "platform__status";
+}
+
 export function titleInvoicePaymentStatus(status: string): string {
   switch (status) {
     case "issued":
@@ -24,6 +31,20 @@ export function titleInvoicePaymentStatus(status: string): string {
     default:
       return status.replaceAll("_", " ");
   }
+}
+
+export function invoicePaymentStatusClass(
+  status: string,
+  overdue = false,
+): string {
+  if (status === "paid") return "platform__status platform__status--active";
+  if (status === "partially_paid") return "platform__status platform__status--warning";
+  if (overdue || status === "issued") {
+    return overdue
+      ? "platform__status platform__status--suspended"
+      : "platform__status platform__status--warning";
+  }
+  return "platform__status";
 }
 
 export function titleBillingInterval(interval: string | null | undefined): string {

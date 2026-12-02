@@ -3,6 +3,7 @@ import type {
   Member,
   MemberCreatePayload,
   MemberListData,
+  MemberUpdatePayload,
   MembershipFilter,
 } from "../types/members";
 
@@ -41,6 +42,19 @@ export async function createMember(
 export async function fetchMember(gymId: string, memberId: string, signal?: AbortSignal) {
   return apiRequest<Member>(`/api/v1/gyms/${gymId}/members/${memberId}`, {
     method: "GET",
+    signal,
+  });
+}
+
+export async function updateMember(
+  gymId: string,
+  memberId: string,
+  payload: MemberUpdatePayload,
+  signal?: AbortSignal,
+) {
+  return apiRequest<Member>(`/api/v1/gyms/${gymId}/members/${memberId}`, {
+    method: "PATCH",
+    body: payload,
     signal,
   });
 }

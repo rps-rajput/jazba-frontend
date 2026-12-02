@@ -111,7 +111,7 @@ describe("MemberDetailPage permission controls", () => {
 
   it("members.view alone shows identity but not membership history or nested fetches", async () => {
     renderDetail(["members.view"]);
-    expect(await screen.findByText("Ada Member")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Ada Member" })).toBeTruthy();
     expect(screen.getByText("M00001")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /Membership history/i })).toBeNull();
     expect(screen.queryByRole("heading", { name: /Current membership/i })).toBeNull();
@@ -127,7 +127,7 @@ describe("MemberDetailPage permission controls", () => {
     delete (identityOnly as { membership_history?: unknown }).membership_history;
     fetchMember.mockResolvedValue({ data: identityOnly, meta: {} });
     renderDetail(["members.view"]);
-    expect(await screen.findByText("Ada Member")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Ada Member" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /Membership history/i })).toBeNull();
     expect(screen.queryByRole("heading", { name: /Current membership/i })).toBeNull();
     expect(screen.queryByText(/No membership records yet/i)).toBeNull();
@@ -156,7 +156,7 @@ describe("MemberDetailPage permission controls", () => {
 
   it("payment history requires payments.view", async () => {
     renderDetail(["members.view", "memberships.view"]);
-    await screen.findByText("Ada Member");
+    await screen.findByRole("heading", { name: "Ada Member" });
     expect(screen.queryByRole("heading", { name: /Payment history/i })).toBeNull();
     expect(listMemberPayments).not.toHaveBeenCalled();
 
@@ -168,7 +168,7 @@ describe("MemberDetailPage permission controls", () => {
 
   it("attendance history requires attendance.view", async () => {
     renderDetail(["members.view"]);
-    await screen.findByText("Ada Member");
+    await screen.findByRole("heading", { name: "Ada Member" });
     expect(listMemberAttendance).not.toHaveBeenCalled();
 
     cleanup();
@@ -179,7 +179,7 @@ describe("MemberDetailPage permission controls", () => {
 
   it("activate/deactivate requires members.manage", async () => {
     renderDetail(["members.view"]);
-    await screen.findByText("Ada Member");
+    await screen.findByRole("heading", { name: "Ada Member" });
     expect(screen.queryByRole("button", { name: /Deactivate member/i })).toBeNull();
 
     cleanup();
@@ -187,27 +187,41 @@ describe("MemberDetailPage permission controls", () => {
     expect(await screen.findByRole("button", { name: /Deactivate member/i })).toBeTruthy();
   });
 
-  it("enroll and renew links are separated by permission", async () => {
+  it("live plan shows Upgrade plan (not Enroll); Renew is separate by permission", async () => {
     renderDetail(["members.view", "memberships.enroll"]);
-    await screen.findByText("Ada Member");
-    expect(screen.getByRole("link", { name: /^Enroll$/i })).toBeTruthy();
+    await screen.findByRole("heading", { name: "Ada Member" });
+    expect(screen.getByRole("link", { name: /^Upgrade plan$/i })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Enroll$/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Renew$/i })).toBeNull();
 
     cleanup();
     renderDetail(["members.view", "memberships.renew"]);
-    await screen.findByText("Ada Member");
+    await screen.findByRole("heading", { name: "Ada Member" });
     expect(screen.getByRole("link", { name: /^Renew$/i })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Upgrade plan$/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).toBeNull();
+  });
+
+  it("member with no memberships sees Enroll only", async () => {
+    fetchMember.mockResolvedValue({
+      data: { ...member, current_membership: null, membership_history: [] },
+      meta: {},
+    });
+    renderDetail(["members.view", "memberships.enroll", "memberships.renew"]);
+    await screen.findByRole("heading", { name: "Ada Member" });
+    expect(screen.getByRole("link", { name: /^Enroll$/i })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Renew$/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Upgrade plan$/i })).toBeNull();
   });
 
   it("record payment requires payments.record and memberships.view", async () => {
     renderDetail(["members.view", "payments.record"]);
-    await screen.findByText("Ada Member");
-    expect(screen.queryByRole("heading", { name: /Record payment/i })).toBeNull();
+    await screen.findByRole("heading", { name: "Ada Member" });
+    expect(screen.queryByRole("button", { name: /^Record payment$/i })).toBeNull();
 
     cleanup();
     renderDetail(["members.view", "memberships.view", "payments.record", "payments.view"]);
-    expect(await screen.findByRole("heading", { name: /Record payment/i })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Record payment$/i })).toBeTruthy();
   });
 
   it("reverse payment remains owner-only", async () => {

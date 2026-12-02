@@ -1,18 +1,25 @@
 .onboarding {
   padding: var(--jazba-space-4);
   border-radius: var(--jazba-radius);
-  background: rgba(22, 40, 32, 0.92);
-  border: 1px solid rgba(62, 207, 142, 0.18);
+  background: var(--jazba-neutral-surface);
+  border: 1px solid var(--jazba-neutral-border);
+  color: var(--jazba-neutral-text);
+  box-shadow: 0 8px 24px rgba(var(--jazba-primary-rgb), 0.04);
 }
 
 .onboarding h2 {
   margin: 0 0 var(--jazba-space-2);
+  font-family: var(--jazba-font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--jazba-neutral-text);
 }
 
 .onboarding__intro {
   margin: 0 0 var(--jazba-space-4);
-  color: var(--jazba-color-muted);
+  color: var(--jazba-neutral-muted);
   line-height: 1.5;
+  max-width: 40rem;
 }
 
 .onboarding__error {
@@ -36,10 +43,11 @@
 .onboarding__fieldset legend {
   padding: 0;
   margin-bottom: var(--jazba-space-2);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--jazba-color-muted);
+  color: var(--jazba-neutral-muted);
 }
 
 .onboarding__row {
@@ -55,37 +63,47 @@
 
 .onboarding__field label {
   font-size: 0.85rem;
-  color: var(--jazba-color-muted);
+  font-weight: 600;
+  color: var(--jazba-neutral-muted);
 }
 
 .onboarding__field input,
 .onboarding__field select {
   width: 100%;
-  border: 1px solid rgba(167, 185, 176, 0.28);
-  border-radius: 8px;
-  background: rgba(15, 28, 23, 0.85);
-  color: var(--jazba-color-text);
+  box-sizing: border-box;
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-surface);
+  color: var(--jazba-neutral-text);
   padding: 0.7rem 0.85rem;
   font: inherit;
 }
 
 .onboarding__field input:focus,
 .onboarding__field select:focus {
-  outline: 2px solid rgba(62, 207, 142, 0.45);
-  border-color: var(--jazba-color-accent);
+  outline: none;
+  border-color: var(--jazba-primary);
+  box-shadow: var(--jazba-focus-ring);
 }
 
 .onboarding__submit {
   justify-self: start;
-  border: 0;
-  border-radius: 8px;
-  background: var(--jazba-color-accent);
-  color: #062016;
+  border: 1px solid var(--jazba-btn-primary-border);
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-btn-primary-bg);
+  color: var(--jazba-btn-primary-color);
+  font: inherit;
   font-weight: 650;
   padding: 0.75rem 1.25rem;
+  cursor: pointer;
+}
+
+.onboarding__submit:hover:not(:disabled) {
+  background: var(--jazba-btn-primary-hover-bg);
+  border-color: var(--jazba-btn-primary-hover-border);
 }
 
 .onboarding__submit:disabled {
-  opacity: 0.65;
+  opacity: var(--jazba-btn-primary-disabled-opacity);
   cursor: not-allowed;
 }

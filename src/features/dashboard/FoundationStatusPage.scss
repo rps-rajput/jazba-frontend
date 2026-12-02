@@ -1,16 +1,23 @@
 .foundation-status {
   padding: var(--jazba-space-4);
   border-radius: var(--jazba-radius);
-  background: rgba(22, 40, 32, 0.9);
-  border: 1px solid rgba(62, 207, 142, 0.2);
+  background: var(--jazba-neutral-surface);
+  border: 1px solid var(--jazba-neutral-border);
+  color: var(--jazba-neutral-text);
+  box-shadow: 0 8px 24px rgba(var(--jazba-primary-rgb), 0.04);
 }
 
 .foundation-status h2 {
-  margin-top: 0;
+  margin: 0 0 var(--jazba-space-2);
+  font-family: var(--jazba-font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--jazba-neutral-text);
 }
 
 .foundation-status p {
-  color: var(--jazba-color-muted);
+  margin: 0;
+  color: var(--jazba-neutral-muted);
   line-height: 1.5;
 }
 
@@ -18,25 +25,32 @@
   display: grid;
   gap: var(--jazba-space-3);
   margin: var(--jazba-space-4) 0 0;
+  padding: var(--jazba-space-3);
+  border: 1px solid var(--jazba-neutral-border);
+  border-radius: var(--jazba-radius-sm);
+  background: var(--jazba-neutral-bg);
 }
 
 .foundation-status__grid dt {
-  font-size: 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--jazba-color-muted);
+  letter-spacing: 0.06em;
+  color: var(--jazba-neutral-muted);
 }
 
 .foundation-status__grid dd {
   margin: var(--jazba-space-1) 0 0;
+  font-weight: 550;
+  color: var(--jazba-neutral-text);
 }
 
 .is-ok {
-  color: var(--jazba-color-accent);
+  color: var(--jazba-color-success);
 }
 
 .is-warn {
-  color: #f0c674;
+  color: var(--jazba-color-warning);
 }
 
 .is-error {

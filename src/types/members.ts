@@ -12,6 +12,10 @@ export type MembershipSummary = {
   status: string;
   status_reason: string | null;
   enrolled_at: string | null;
+  /** Set when this membership replaced another one via plan upgrade. */
+  supersedes_membership_id?: string | null;
+  /** Pro-rated credit from the replaced plan (already inside discount_amount). */
+  upgrade_credit_amount?: string;
   amount_due?: string;
   amount_paid?: string;
   amount_outstanding?: string;
@@ -46,6 +50,19 @@ export type MemberCreatePayload = {
   full_name: string;
   phone: string;
   joining_date?: string | null;
+};
+
+export type MemberUpdatePayload = {
+  full_name?: string;
+  phone?: string;
+  joining_date?: string | null;
+  gender?: string | null;
+  date_of_birth?: string | null;
+  email?: string | null;
+  address_line?: string | null;
+  emergency_contact_name?: string | null;
+  emergency_contact_phone?: string | null;
+  notes?: string | null;
 };
 
 export type MemberListData = {

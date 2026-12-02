@@ -19,7 +19,7 @@ describe("PlatformLayout", () => {
     listSupportAccess.mockResolvedValue({ data: { items: [] }, meta: {} });
   });
 
-  it("renders platform sub-navigation", async () => {
+  it("renders platform chrome without inline sub-navigation", async () => {
     render(
       <PlatformAuthTree initialEntries={["/platform"]}>
         <Routes>
@@ -29,12 +29,9 @@ describe("PlatformLayout", () => {
         </Routes>
       </PlatformAuthTree>,
     );
-    expect(screen.getByRole("navigation", { name: "Platform" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Gyms" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Plans & pricing" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Modules" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Support sessions" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Platform" })).toBeNull();
+    expect(screen.queryByText(/Super Admin operations/i)).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Platform" })).toBeNull();
     expect(await screen.findByText("dash")).toBeInTheDocument();
     expect(screen.queryByText(/support session active/i)).toBeNull();
   });

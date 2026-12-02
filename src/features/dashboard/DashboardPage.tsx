@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "../auth/useAuth";
@@ -16,38 +16,20 @@ import {
 } from "../../services/reportsService";
 import type { AttendanceMetrics } from "../../types/attendance";
 import type { MemberMetrics, PaymentMetrics } from "../../types/metrics";
-import type { MembershipFilter } from "../../types/members";
 
 import { localDateInZone, monthStartInZone } from "../../lib/gymTime";
+import { DashboardCustomizeModal } from "./DashboardCustomizeModal";
+import { DashboardDueSoonModal, DUE_SOON_WINDOW_DAYS } from "./DashboardDueSoonModal";
+import { DashboardLiveClock } from "./DashboardLiveClock";
+import {
+  DASHBOARD_WIDGET_GROUPS,
+  MEMBER_METRIC_WIDGETS,
+  useDashboardLayout,
+  type DashboardWidgetGroup,
+  type DashboardWidgetId,
+} from "./dashboardLayout";
 
 import "./DashboardPage.scss";
-
-type MetricCard = {
-  key: keyof MemberMetrics;
-  label: string;
-  filter?: MembershipFilter;
-};
-
-const METRIC_CARDS: MetricCard[] = [
-  { key: "total_registered", label: "Registered" },
-  { key: "active_members", label: "Active membership", filter: "active" },
-  {
-    key: "members_without_active_membership",
-    label: "Without active membership",
-    filter: "without_active_membership",
-  },
-  {
-    key: "members_with_expired_membership",
-    label: "Expired membership",
-    filter: "expired",
-  },
-  {
-    key: "upcoming_expirations",
-    label: "Expiring in 7 days",
-    filter: "upcoming_expiration",
-  },
-  { key: "new_members_this_month", label: "New this month" },
-];
 
 function errorMessage(err: unknown, fallback: string): string {
   if (err instanceof ApiClientError) {
@@ -62,31 +44,136 @@ function errorMessage(err: unknown, fallback: string): string {
 
 type FooterLink = { to: string; label: string; testId: string };
 
+function roleLabel(role: string | null | undefined): string {
+  if (role === "GYM_OWNER") return "Owner";
+  if (role === "GYM_EMPLOYEE") return "Employee";
+  return role ?? "—";
+}
+
+function parseAmount(value: string | null | undefined): number | null {
+  if (value == null || value === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+}
+
+function moneyTone(value: string | null | undefined): "down" | undefined {
+  const amount = parseAmount(value);
+  return amount != null && amount < 0 ? "down" : undefined;
+}
+
+function dueTone(value: string | null | undefined): "warn" | undefined {
+  const amount = parseAmount(value);
+  return amount != null && amount > 0 ? "warn" : undefined;
+}
+
+function formatMoney(currency: string, amount: string): string {
+  return `${currency} ${amount}`;
+}
+
 function DashboardFooterLinks({ links }: { links: FooterLink[] }) {
   if (links.length === 0) return null;
   return (
-    <p className="dashboard__note" data-testid="dashboard-footer-links">
-      Open{" "}
-      {links.map((link, index) => {
-        const separator =
-          links.length === 1
-            ? ""
-            : index === links.length - 1
-              ? ", or "
-              : index === 0
-                ? ""
-                : ", ";
-        return (
-          <span key={link.to}>
-            {separator}
-            <Link to={link.to} data-testid={link.testId}>
-              {link.label}
-            </Link>
-          </span>
-        );
-      })}
-      .
-    </p>
+    <nav className="dashboard__footer" data-testid="dashboard-footer-links" aria-label="Quick links">
+      <span className="dashboard__footer-label">Quick links</span>
+      {links.map((link) => (
+        <Link
+          key={link.to}
+          className="dashboard__footer-link"
+          to={link.to}
+          data-testid={link.testId}
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function MetricSection({
+  title,
+  note,
+  testId,
+  children,
+}: {
+  title: string;
+  note?: string;
+  testId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="dashboard__section" data-testid={testId}>
+      <div className="dashboard__section-head">
+        <h3 className="dashboard__section-title">{title}</h3>
+        {note ? <p className="dashboard__section-note">{note}</p> : null}
+      </div>
+      <div className="dashboard__metrics">{children}</div>
+    </section>
+  );
+}
+
+function MetricCard({
+  id,
+  label,
+  value,
+  hint,
+  to,
+  onClick,
+  tone,
+  staticCard,
+}: {
+  id: DashboardWidgetId;
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  to?: string;
+  onClick?: () => void;
+  tone?: "down" | "warn" | "action";
+  staticCard?: boolean;
+}) {
+  const valueClass = [
+    "dashboard__metric-value",
+    tone === "action" ? "dashboard__metric-value--action" : null,
+    tone === "down" ? "dashboard__metric-value--down" : null,
+    tone === "warn" ? "dashboard__metric-value--warn" : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const content = (
+    <>
+      <span className="dashboard__metric-label">{label}</span>
+      <span className={valueClass}>{value}</span>
+      {hint ? <span className="dashboard__metric-hint">{hint}</span> : null}
+    </>
+  );
+  const className = [
+    "dashboard__metric",
+    staticCard ? "dashboard__metric--static" : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={className}
+        onClick={onClick}
+        data-testid={`dashboard-metric-${id}`}
+      >
+        {content}
+      </button>
+    );
+  }
+  if (to) {
+    return (
+      <Link className={className} to={to} data-testid={`dashboard-metric-${id}`}>
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <div className={className} data-testid={`dashboard-metric-${id}`}>
+      {content}
+    </div>
   );
 }
 
@@ -126,6 +213,59 @@ export function DashboardPage() {
   const [stockValue, setStockValue] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(gymId));
   const [error, setError] = useState<string | null>(null);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [dueSoonOpen, setDueSoonOpen] = useState(false);
+  const { hiddenIds, hiddenCount, isVisible, setHidden } = useDashboardLayout(
+    profile?.user.id,
+    gymId,
+  );
+
+  const widgetAllowed = useMemo(() => {
+    const allowed: Record<DashboardWidgetId, boolean> = {
+      "billing.subscription": Boolean(isOwner && gymId),
+      "attendance.visitors_today": canViewAttendance,
+      "attendance.currently_inside": canViewAttendance,
+      "attendance.punches_today": canViewAttendance,
+      "attendance.current_shift": canViewAttendance,
+      "payments.collections_today": canViewPayments,
+      "payments.collections_mtd": canViewPayments,
+      "payments.outstanding_total": canViewPayments,
+      "payments.members_with_outstanding": canViewPayments,
+      "payments.due_soon": canViewPayments,
+      "finance.net_cash": canCash,
+      "finance.surplus": canEarnings,
+      "finance.inventory_value": canInventory,
+      "finance.expenses": canExpenses,
+      "members.registered": canViewMembers,
+      "members.active": canViewMembers,
+      "members.without_active": canViewMembers,
+      "members.expired": canViewMembers,
+      "members.expiring": canViewMembers,
+      "members.new_this_month": canViewMembers,
+      "workspace.meta": true,
+      "workspace.quick_links": true,
+    };
+    return allowed;
+  }, [
+    isOwner,
+    gymId,
+    canViewAttendance,
+    canViewPayments,
+    canCash,
+    canEarnings,
+    canInventory,
+    canExpenses,
+    canViewMembers,
+  ]);
+
+  const customizeGroups = useMemo<DashboardWidgetGroup[]>(
+    () =>
+      DASHBOARD_WIDGET_GROUPS.map((group) => ({
+        ...group,
+        widgets: group.widgets.filter((widget) => widgetAllowed[widget.id]),
+      })).filter((group) => group.widgets.length > 0),
+    [widgetAllowed],
+  );
 
   useEffect(() => {
     if (!gymId) {
@@ -285,217 +425,314 @@ export function DashboardPage() {
     paymentMetrics?.as_of_date ??
     attendanceMetrics?.date ??
     "—";
+  const currency = gym?.currency_code ?? paymentMetrics?.currency_code ?? "INR";
+  const show = (id: DashboardWidgetId) => widgetAllowed[id] && isVisible(id);
+
+  const attendanceCards = [
+    show("attendance.visitors_today") && attendanceMetrics && (
+      <MetricCard
+        key="attendance.visitors_today"
+        id="attendance.visitors_today"
+        to="/attendance"
+        label="Visitors today"
+        value={attendanceMetrics.distinct_visitors}
+      />
+    ),
+    show("attendance.currently_inside") && attendanceMetrics && (
+      <MetricCard
+        key="attendance.currently_inside"
+        id="attendance.currently_inside"
+        to="/attendance"
+        label="Currently inside"
+        value={attendanceMetrics.currently_inside}
+      />
+    ),
+    show("attendance.punches_today") && attendanceMetrics && (
+      <MetricCard
+        key="attendance.punches_today"
+        id="attendance.punches_today"
+        to="/attendance"
+        label="Punches today"
+        value={attendanceMetrics.total_punches}
+      />
+    ),
+    show("attendance.current_shift") && attendanceMetrics && (
+      <MetricCard
+        key="attendance.current_shift"
+        id="attendance.current_shift"
+        to="/attendance/reports"
+        label="Current shift"
+        value={attendanceMetrics.current_shift ?? "—"}
+      />
+    ),
+  ].filter(Boolean);
+
+  const paymentCards = [
+    show("payments.collections_today") && paymentMetrics && (
+      <MetricCard
+        key="payments.collections_today"
+        id="payments.collections_today"
+        to="/payments/history"
+        label="Collections today"
+        value={formatMoney(paymentMetrics.currency_code, paymentMetrics.collections_today)}
+      />
+    ),
+    show("payments.collections_mtd") && paymentMetrics && (
+      <MetricCard
+        key="payments.collections_mtd"
+        id="payments.collections_mtd"
+        to="/payments/history"
+        label="Collections this month"
+        value={formatMoney(paymentMetrics.currency_code, paymentMetrics.collections_this_month)}
+      />
+    ),
+    show("payments.outstanding_total") && paymentMetrics && (
+      <MetricCard
+        key="payments.outstanding_total"
+        id="payments.outstanding_total"
+        to="/payments/dues"
+        label="Outstanding total"
+        value={formatMoney(paymentMetrics.currency_code, paymentMetrics.outstanding_total)}
+        tone={dueTone(paymentMetrics.outstanding_total)}
+      />
+    ),
+    show("payments.members_with_outstanding") && paymentMetrics && (
+      <MetricCard
+        key="payments.members_with_outstanding"
+        id="payments.members_with_outstanding"
+        to="/payments/dues"
+        label="Members with outstanding"
+        value={paymentMetrics.members_with_outstanding}
+        tone={paymentMetrics.members_with_outstanding > 0 ? "warn" : undefined}
+      />
+    ),
+    show("payments.due_soon") && paymentMetrics && (
+      <MetricCard
+        key="payments.due_soon"
+        id="payments.due_soon"
+        label="Fees due soon"
+        value={
+          (paymentMetrics.due_soon_members ?? 0) === 1
+            ? "1 member"
+            : `${paymentMetrics.due_soon_members ?? 0} members`
+        }
+        hint={
+          (paymentMetrics.due_soon_members ?? 0) > 0
+            ? `${formatMoney(paymentMetrics.currency_code, paymentMetrics.due_soon_outstanding ?? "0.00")} · due in ${paymentMetrics.due_soon_window_days ?? DUE_SOON_WINDOW_DAYS} days`
+            : `No fees due in ${paymentMetrics.due_soon_window_days ?? DUE_SOON_WINDOW_DAYS} days`
+        }
+        tone={(paymentMetrics.due_soon_members ?? 0) > 0 ? "warn" : undefined}
+        onClick={() => setDueSoonOpen(true)}
+      />
+    ),
+  ].filter(Boolean);
+
+  const financeCards = [
+    show("finance.net_cash") && netCash != null && (
+      <MetricCard
+        key="finance.net_cash"
+        id="finance.net_cash"
+        to="/reports?tab=cash-flow"
+        label="Net cash (MTD)"
+        value={formatMoney(currency, netCash)}
+        tone={moneyTone(netCash)}
+      />
+    ),
+    show("finance.surplus") && surplus != null && (
+      <MetricCard
+        key="finance.surplus"
+        id="finance.surplus"
+        to="/reports?tab=earnings"
+        label="Est. operating surplus (MTD)"
+        value={formatMoney(currency, surplus)}
+        tone={moneyTone(surplus)}
+      />
+    ),
+    show("finance.inventory_value") && stockValue != null && (
+      <MetricCard
+        key="finance.inventory_value"
+        id="finance.inventory_value"
+        to="/reports?tab=inventory"
+        label="Inventory value (now)"
+        value={formatMoney(currency, stockValue)}
+      />
+    ),
+    show("finance.expenses") && (
+      <MetricCard
+        key="finance.expenses"
+        id="finance.expenses"
+        to="/expenses"
+        label="Expenses"
+        value="Open"
+        tone="action"
+      />
+    ),
+  ].filter(Boolean);
+
+  const memberCards =
+    metrics &&
+    MEMBER_METRIC_WIDGETS.filter((card) => show(card.id)).map((card) => (
+      <MetricCard
+        key={card.id}
+        id={card.id}
+        label={card.label}
+        value={metrics[card.key]}
+        to={card.filter ? `/members?membership_filter=${card.filter}` : undefined}
+        staticCard={!card.filter}
+      />
+    ));
+
+  const footerLinks: FooterLink[] = [
+    ...(canViewAttendance
+      ? [{ to: "/attendance", label: "Attendance", testId: "dashboard-footer-attendance" }]
+      : []),
+    ...(canViewPayments
+      ? [
+          { to: "/payments/dues", label: "Dues", testId: "dashboard-footer-dues" },
+          {
+            to: "/payments/history",
+            label: "Payment history",
+            testId: "dashboard-footer-payment-history",
+          },
+        ]
+      : []),
+    ...(canViewMembers
+      ? [{ to: "/members", label: "Members", testId: "dashboard-footer-members" }]
+      : []),
+    ...(canViewReports
+      ? [{ to: "/reports", label: "Reports", testId: "dashboard-footer-reports" }]
+      : []),
+    ...(canViewPlans
+      ? [{ to: "/plans", label: "Plans", testId: "dashboard-footer-plans" }]
+      : []),
+  ];
+
+  const showBilling = show("billing.subscription");
+  const showAttendance = !loading && attendanceCards.length > 0;
+  const showPayments = !loading && paymentCards.length > 0;
+  const showFinance = !loading && financeCards.length > 0;
+  const showMembers = !loading && Boolean(memberCards && memberCards.length > 0);
+  const showMeta = show("workspace.meta");
+  const showQuickLinks = status === "ready" && show("workspace.quick_links");
+  const hasVisibleBody =
+    showBilling ||
+    showAttendance ||
+    showPayments ||
+    showFinance ||
+    showMembers ||
+    showMeta ||
+    (showQuickLinks && footerLinks.length > 0);
 
   return (
     <section className="dashboard">
-      <h2>Dashboard</h2>
-      <p className="dashboard__intro">
-        Welcome{profile?.user.full_name ? `, ${profile.user.full_name}` : ""}. Metrics for{" "}
-        {gym?.name ?? "your gym"} as of {asOf}.
-      </p>
+      <header className="dashboard__header">
+        <div className="dashboard__header-copy">
+          <h2 className="dashboard__page-title">Dashboard</h2>
+          <p className="dashboard__intro">
+            Welcome{profile?.user.full_name ? `, ${profile.user.full_name}` : ""}. Live metrics for{" "}
+            <strong>{gym?.name ?? "your gym"}</strong>.
+          </p>
+        </div>
+        <div className="dashboard__header-actions">
+          <span className="dashboard__asof">As of {asOf}</span>
+          <button
+            type="button"
+            className="button button--secondary button--sm"
+            onClick={() => setCustomizeOpen(true)}
+            data-testid="dashboard-customize"
+          >
+            Customize{hiddenCount ? ` · ${hiddenCount} hidden` : ""}
+          </button>
+        </div>
+      </header>
+
+      <div className="dashboard__meta-row">
+        {showMeta ? (
+          <dl className="dashboard__chips" data-testid="dashboard-workspace-meta">
+            <div>
+              <dt>Role</dt>
+              <dd>{roleLabel(gym?.role)}</dd>
+            </div>
+            <div>
+              <dt>Timezone</dt>
+              <dd>{gym?.timezone ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Currency</dt>
+              <dd>{gym?.currency_code ?? "—"}</dd>
+            </div>
+          </dl>
+        ) : (
+          <span />
+        )}
+        <DashboardLiveClock timeZone={gymTimezone ?? "Asia/Kolkata"} />
+      </div>
 
       {error && <p className="dashboard__error">{error}</p>}
       {loading && <p className="dashboard__muted">Loading metrics…</p>}
 
-      {isOwner && gymId && (
-        <div className="dashboard__metrics">
-          <Link className="dashboard__metric" to="/billing">
-            <span className="dashboard__metric-label">Subscription billing</span>
-            <span className="dashboard__metric-value">View summary</span>
-          </Link>
-        </div>
+      {showBilling && (
+        <Link
+          className="dashboard__banner"
+          to="/billing"
+          data-testid="dashboard-metric-billing.subscription"
+        >
+          <span>
+            <span className="dashboard__banner-kicker">Billing</span>
+            <span className="dashboard__banner-title">Commercial subscription</span>
+          </span>
+          <span className="dashboard__banner-action">View summary</span>
+        </Link>
       )}
 
-      {!loading && canViewAttendance && attendanceMetrics && (
-        <div className="dashboard__metrics" data-testid="dashboard-attendance-metrics">
-          <Link className="dashboard__metric" to="/attendance">
-            <span className="dashboard__metric-label">Visitors today</span>
-            <span className="dashboard__metric-value">
-              {attendanceMetrics.distinct_visitors}
-            </span>
-          </Link>
-          <Link className="dashboard__metric" to="/attendance">
-            <span className="dashboard__metric-label">Currently inside</span>
-            <span className="dashboard__metric-value">
-              {attendanceMetrics.currently_inside}
-            </span>
-          </Link>
-          <Link className="dashboard__metric" to="/attendance">
-            <span className="dashboard__metric-label">Punches today</span>
-            <span className="dashboard__metric-value">{attendanceMetrics.total_punches}</span>
-          </Link>
-          <Link className="dashboard__metric" to="/attendance/reports">
-            <span className="dashboard__metric-label">Current shift</span>
-            <span className="dashboard__metric-value">
-              {attendanceMetrics.current_shift ?? "—"}
-            </span>
-          </Link>
-        </div>
+      {showAttendance && (
+        <MetricSection title="Attendance" testId="dashboard-attendance-metrics">
+          {attendanceCards}
+        </MetricSection>
       )}
 
-      {!loading && canViewPayments && paymentMetrics && (
-        <div className="dashboard__metrics" data-testid="dashboard-payment-metrics">
-          <Link className="dashboard__metric" to="/payments/history">
-            <span className="dashboard__metric-label">Collections today</span>
-            <span className="dashboard__metric-value">
-              {paymentMetrics.currency_code} {paymentMetrics.collections_today}
-            </span>
-          </Link>
-          <Link className="dashboard__metric" to="/payments/history">
-            <span className="dashboard__metric-label">Collections this month</span>
-            <span className="dashboard__metric-value">
-              {paymentMetrics.currency_code} {paymentMetrics.collections_this_month}
-            </span>
-          </Link>
-          <Link className="dashboard__metric" to="/payments/dues">
-            <span className="dashboard__metric-label">Outstanding total</span>
-            <span className="dashboard__metric-value">
-              {paymentMetrics.currency_code} {paymentMetrics.outstanding_total}
-            </span>
-          </Link>
-          <Link className="dashboard__metric" to="/payments/dues">
-            <span className="dashboard__metric-label">Members with outstanding</span>
-            <span className="dashboard__metric-value">
-              {paymentMetrics.members_with_outstanding}
-            </span>
-          </Link>
-        </div>
+      {showPayments && (
+        <MetricSection title="Payments" testId="dashboard-payment-metrics">
+          {paymentCards}
+        </MetricSection>
       )}
 
-      {!loading && (canCash || canEarnings || canInventory || canExpenses) && (
-        <div className="dashboard__metrics">
-          {canCash && netCash != null && (
-            <Link className="dashboard__metric" to="/reports?tab=cash-flow">
-              <span className="dashboard__metric-label">Net cash (MTD)</span>
-              <span className="dashboard__metric-value">
-                {gym?.currency_code ?? "INR"} {netCash}
-              </span>
-            </Link>
-          )}
-          {canEarnings && surplus != null && (
-            <Link className="dashboard__metric" to="/reports?tab=earnings">
-              <span className="dashboard__metric-label">Est. operating surplus (MTD)</span>
-              <span className="dashboard__metric-value">
-                {gym?.currency_code ?? "INR"} {surplus}
-              </span>
-            </Link>
-          )}
-          {canInventory && stockValue != null && (
-            <Link className="dashboard__metric" to="/reports?tab=inventory">
-              <span className="dashboard__metric-label">Inventory value (now)</span>
-              <span className="dashboard__metric-value">
-                {gym?.currency_code ?? "INR"} {stockValue}
-              </span>
-            </Link>
-          )}
-          {canExpenses && (
-            <Link className="dashboard__metric" to="/expenses">
-              <span className="dashboard__metric-label">Expenses</span>
-              <span className="dashboard__metric-value">Open</span>
-            </Link>
-          )}
-        </div>
+      {showFinance && <MetricSection title="Finance">{financeCards}</MetricSection>}
+
+      {showMembers && (
+        <MetricSection title="Members" testId="dashboard-member-metrics">
+          {memberCards}
+        </MetricSection>
       )}
 
-      {!loading && canViewMembers && metrics && (
-        <div className="dashboard__metrics" data-testid="dashboard-member-metrics">
-          {METRIC_CARDS.map((card) => {
-            const value = metrics[card.key];
-            const content = (
-              <>
-                <span className="dashboard__metric-label">{card.label}</span>
-                <span className="dashboard__metric-value">{value}</span>
-              </>
-            );
-            if (card.filter) {
-              return (
-                <Link
-                  key={card.key}
-                  className="dashboard__metric"
-                  to={`/members?membership_filter=${card.filter}`}
-                >
-                  {content}
-                </Link>
-              );
-            }
-            return (
-              <div key={card.key} className="dashboard__metric dashboard__metric--static">
-                {content}
-              </div>
-            );
-          })}
-        </div>
+      {!loading && !hasVisibleBody && (
+        <p className="dashboard__empty" data-testid="dashboard-empty-custom">
+          No cards on this dashboard. Use Customize to add metrics back.
+        </p>
       )}
 
-      <dl className="dashboard__grid">
-        <div>
-          <dt>Role</dt>
-          <dd>{gym?.role ?? "—"}</dd>
-        </div>
-        <div>
-          <dt>Timezone</dt>
-          <dd>{gym?.timezone ?? "—"}</dd>
-        </div>
-        <div>
-          <dt>Currency</dt>
-          <dd>{gym?.currency_code ?? "—"}</dd>
-        </div>
-      </dl>
+      {showQuickLinks && <DashboardFooterLinks links={footerLinks} />}
 
-      {status === "ready" && (
-        <DashboardFooterLinks
-          links={[
-            ...(canViewAttendance
-              ? [
-                  {
-                    to: "/attendance",
-                    label: "Attendance",
-                    testId: "dashboard-footer-attendance",
-                  },
-                ]
-              : []),
-            ...(canViewPayments
-              ? [
-                  {
-                    to: "/payments/dues",
-                    label: "Dues",
-                    testId: "dashboard-footer-dues",
-                  },
-                  {
-                    to: "/payments/history",
-                    label: "Payment history",
-                    testId: "dashboard-footer-payment-history",
-                  },
-                ]
-              : []),
-            ...(canViewMembers
-              ? [
-                  {
-                    to: "/members",
-                    label: "Members",
-                    testId: "dashboard-footer-members",
-                  },
-                ]
-              : []),
-            ...(canViewReports
-              ? [
-                  {
-                    to: "/reports",
-                    label: "Reports",
-                    testId: "dashboard-footer-reports",
-                  },
-                ]
-              : []),
-            ...(canViewPlans
-              ? [
-                  {
-                    to: "/plans",
-                    label: "Plans",
-                    testId: "dashboard-footer-plans",
-                  },
-                ]
-              : []),
-          ]}
+      {dueSoonOpen && gymId && (
+        <DashboardDueSoonModal
+          gymId={gymId}
+          gymName={gym?.name ?? "your gym"}
+          currency={currency}
+          timeZone={gymTimezone ?? "Asia/Kolkata"}
+          windowDays={paymentMetrics?.due_soon_window_days ?? DUE_SOON_WINDOW_DAYS}
+          onClose={() => setDueSoonOpen(false)}
+        />
+      )}
+
+      {customizeOpen && (
+        <DashboardCustomizeModal
+          groups={customizeGroups}
+          hiddenIds={hiddenIds}
+          onApply={(nextHidden) => {
+            setHidden(nextHidden);
+            setCustomizeOpen(false);
+          }}
+          onClose={() => setCustomizeOpen(false)}
         />
       )}
     </section>

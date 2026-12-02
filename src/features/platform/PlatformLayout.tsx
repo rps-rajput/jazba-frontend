@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 
 import { ApiClientError } from "../../services/apiClient";
 import {
@@ -44,12 +44,6 @@ export function PlatformLayout() {
 
   return (
     <section className="platform">
-      <h2>Platform</h2>
-      <p className="platform__intro">
-        Super Admin operations. Gym status here is operational (active or suspended) only — not
-        subscription or trial state.
-      </p>
-
       {active.length > 0 && (
         <p className="platform__banner" role="status">
           Read-only support session active
@@ -60,17 +54,6 @@ export function PlatformLayout() {
         </p>
       )}
       {error && <p className="platform__error">{error}</p>}
-
-      <nav className="platform__nav" aria-label="Platform">
-        <NavLink to="/platform" end>
-          Dashboard
-        </NavLink>
-        <NavLink to="/platform/gyms">Gyms</NavLink>
-        <NavLink to="/platform/plans">Plans & pricing</NavLink>
-        <NavLink to="/platform/billing">Billing</NavLink>
-        <NavLink to="/platform/modules">Modules</NavLink>
-        <NavLink to="/platform/support">Support sessions</NavLink>
-      </nav>
 
       <Outlet context={{ grants, activeGrants: active, refreshGrants } satisfies PlatformOutletContext} />
     </section>

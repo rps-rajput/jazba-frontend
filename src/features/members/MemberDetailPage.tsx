@@ -1,25 +1,27 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { Modal } from "../../components/Modal";
+import { WhatsAppNotifyButton } from "../../components/WhatsAppNotifyButton";
 import { authorizationErrorMessage } from "../auth/authorizationMessage";
 import { useAuth } from "../auth/useAuth";
 import { usePermission } from "../auth/usePermission";
-import { formatTimeInZone } from "../../lib/gymTime";
+import { ReversePaymentDialog } from "../payments/ReversePaymentDialog";
+import { formatTimeInZone, localDateInZone } from "../../lib/gymTime";
+import { dueWhatsappVars } from "../../lib/whatsapp";
 import { listMemberAttendance } from "../../services/attendanceService";
 import {
   activateMember,
   deactivateMember,
   fetchMember,
 } from "../../services/memberService";
-import {
-  listMemberPayments,
-  recordPayment,
-  reversePayment,
-} from "../../services/paymentService";
+import { listMemberPayments, recordPayment } from "../../services/paymentService";
 import type { AttendanceRecord, MemberAttendanceSummary } from "../../types/attendance";
 import type { DuplicatePhoneWarning, Member, MembershipSummary } from "../../types/members";
 import type { Payment, PaymentMethod } from "../../types/payments";
 import { PAYMENT_METHODS } from "../../types/payments";
+
+import { membershipActions } from "./membershipFlow";
 
 import "./MembersPage.scss";
 
@@ -48,9 +50,13 @@ export function MemberDetailPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const payMembershipId = searchParams.get("pay");
-  const initialWarning =
-    (location.state as { duplicatePhoneWarning?: DuplicatePhoneWarning | null } | null)
-      ?.duplicatePhoneWarning ?? null;
+  const locationState =
+    (location.state as {
+      duplicatePhoneWarning?: DuplicatePhoneWarning | null;
+      from?: "history" | "members";
+    } | null) ?? null;
+  const cameFromHistory = locationState?.from === "history";
+  const initialWarning = locationState?.duplicatePhoneWarning ?? null;
 
   const [member, setMember] = useState<Member | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -67,7 +73,8 @@ export function MemberDetailPage() {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [note, setNote] = useState("");
   const [submittingPayment, setSubmittingPayment] = useState(false);
-  const [busyPaymentId, setBusyPaymentId] = useState<string | null>(null);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [reversing, setReversing] = useState<Payment | null>(null);
 
   const dues = useMemo(
     () =>
@@ -75,6 +82,14 @@ export function MemberDetailPage() {
         ? payableMemberships(member)
         : [],
     [member, canViewPayments, canViewMemberships],
+  );
+
+  const membershipAction = useMemo(
+    () =>
+      member
+        ? membershipActions(member, localDateInZone(timeZone), { canEnroll, canRenew })
+        : { enroll: false, upgrade: false, renew: false },
+    [member, timeZone, canEnroll, canRenew],
   );
 
   async function reload(signal?: AbortSignal) {
@@ -154,6 +169,12 @@ export function MemberDetailPage() {
     setAmount(preferred.amount_outstanding ?? "");
   }, [dues, payMembershipId]);
 
+  useEffect(() => {
+    if (payMembershipId && canRecordPayment && dues.some((row) => row.id === payMembershipId)) {
+      setShowPaymentModal(true);
+    }
+  }, [payMembershipId, canRecordPayment, dues]);
+
   async function toggleActive() {
     if (!gymId || !member) return;
     setBusy(true);
@@ -185,31 +206,15 @@ export function MemberDetailPage() {
       });
       await reload();
       setNote("");
-      navigate(`/payments/${response.data.id}/receipt`);
+      navigate(`/payments/${response.data.id}/receipt`, {
+        state: cameFromHistory
+          ? { from: "history" }
+          : { from: "member", memberId },
+      });
     } catch (err) {
       setError(authorizationErrorMessage(err, "Unable to record payment."));
     } finally {
       setSubmittingPayment(false);
-    }
-  }
-
-  async function onReverse(payment: Payment) {
-    if (!gymId || !isOwner) return;
-    const reason = window.prompt("Reason for full reversal?");
-    if (reason === null) return;
-    if (!reason.trim()) {
-      setError("A non-empty reason is required to reverse a payment.");
-      return;
-    }
-    setBusyPaymentId(payment.id);
-    setError(null);
-    try {
-      await reversePayment(gymId, payment.id, reason.trim());
-      await reload();
-    } catch (err) {
-      setError(authorizationErrorMessage(err, "Unable to reverse payment."));
-    } finally {
-      setBusyPaymentId(null);
     }
   }
 
@@ -224,11 +229,14 @@ export function MemberDetailPage() {
 
   return (
     <section className="members">
-      <h2>Member detail</h2>
-      <p className="members__intro">
-        Profile, membership history, and payments. Inactive members can still record payments against
-        outstanding balances.
-      </p>
+      <Link
+        className="members__back"
+        to={cameFromHistory ? "/payments/history" : "/members"}
+      >
+        <span aria-hidden="true">←</span>{" "}
+        {cameFromHistory ? "Back to history" : "Back to members"}
+      </Link>
+
       {error && <p className="members__error">{error}</p>}
       {warning && (
         <p className="members__warn">
@@ -241,109 +249,272 @@ export function MemberDetailPage() {
         </p>
       )}
       {loading && <p className="members__muted">Loading…</p>}
+
       {!loading && member && (
         <>
-          <dl className="members__grid">
-            <div>
-              <dt>Code</dt>
-              <dd>{member.member_code}</dd>
+          <header className="members__hero">
+            <div className="members__hero-main">
+              <div className="members__hero-title-row">
+                <h2 className="members__page-title">{member.full_name}</h2>
+                <span
+                  className={
+                    member.is_active
+                      ? "members__status members__status--active"
+                      : "members__status members__status--inactive"
+                  }
+                >
+                  {member.is_active ? "Active" : "Inactive"}
+                </span>
+              </div>
+              <p className="members__meta">
+                <span>{member.member_code}</span>
+                <span aria-hidden="true">·</span>
+                <span>{member.phone}</span>
+                <span aria-hidden="true">·</span>
+                <span>Joined {member.joining_date}</span>
+              </p>
             </div>
-            <div>
-              <dt>Name</dt>
-              <dd>{member.full_name}</dd>
-            </div>
-            <div>
-              <dt>Phone</dt>
-              <dd>{member.phone}</dd>
-            </div>
-            <div>
-              <dt>Joined</dt>
-              <dd>{member.joining_date}</dd>
-            </div>
-            <div>
-              <dt>Status</dt>
-              <dd>{member.is_active ? "Active" : "Inactive"}</dd>
-            </div>
-          </dl>
-
-          <div className="members__actions">
-            {member.is_active && canEnroll && (
-              <Link className="members__create" to={`/members/${member.id}/enroll`}>
-                Enroll
-              </Link>
-            )}
-            {member.is_active && canRenew && (
-              <Link className="members__create" to={`/members/${member.id}/renew`}>
-                Renew
-              </Link>
-            )}
-            {canManageMember && (
-              <button
-                type="button"
-                className="members__button"
-                disabled={busy}
-                onClick={toggleActive}
-              >
-                {member.is_active ? "Deactivate member" : "Activate member"}
-              </button>
-            )}
-            <Link className="members__link" to="/members">
-              Back to list
-            </Link>
-          </div>
-
-          {canViewMemberships && (
-          <div className="members__panel">
-            <h3>Current membership</h3>
-            {member.current_membership ? (
-              <dl className="members__grid">
-                <div>
-                  <dt>Plan</dt>
-                  <dd>{member.current_membership.plan_name}</dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>{member.current_membership.status}</dd>
-                </div>
-                <div>
-                  <dt>Start</dt>
-                  <dd>{member.current_membership.start_date}</dd>
-                </div>
-                <div>
-                  <dt>End</dt>
-                  <dd>{member.current_membership.end_date}</dd>
-                </div>
-                <div>
-                  <dt>Agreed price</dt>
-                  <dd>{member.current_membership.agreed_price}</dd>
-                </div>
-                <div>
-                  <dt>Discount</dt>
-                  <dd>{member.current_membership.discount_amount}</dd>
-                </div>
-                {canViewPayments && (
-                  <>
-                    <div>
-                      <dt>Payment status</dt>
-                      <dd>{member.current_membership.payment_status ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt>Outstanding</dt>
-                      <dd>{member.current_membership.amount_outstanding ?? "—"}</dd>
-                    </div>
-                  </>
+            <div className="members__actions members__actions--split">
+              <div className="members__actions">
+                <WhatsAppNotifyButton
+                  phone={member.phone}
+                  reminderId={dues[0]?.id ?? member.current_membership?.id ?? `member:${member.id}`}
+                  vars={dueWhatsappVars({
+                    fullName: member.full_name,
+                    gymName: profile?.current_gym?.name ?? "your gym",
+                    currency: profile?.current_gym?.currency_code ?? "INR",
+                    amount:
+                      dues[0]?.amount_outstanding ??
+                      member.current_membership?.amount_outstanding,
+                    planName: dues[0]?.plan_name ?? member.current_membership?.plan_name,
+                    endDate: dues[0]?.end_date ?? member.current_membership?.end_date,
+                  })}
+                />
+                {member.is_active && membershipAction.enroll && (
+                  <Link className="button button--sm" to={`/members/${member.id}/enroll`}>
+                    Enroll
+                  </Link>
                 )}
-              </dl>
-            ) : (
-              <p className="members__empty">No current membership.</p>
-            )}
-          </div>
+                {member.is_active && membershipAction.upgrade && (
+                  <Link className="button button--sm" to={`/members/${member.id}/upgrade`}>
+                    Upgrade plan
+                  </Link>
+                )}
+                {member.is_active && membershipAction.renew && (
+                  <Link className="button button--sm" to={`/members/${member.id}/renew`}>
+                    Renew
+                  </Link>
+                )}
+                {canViewMemberships && canRecordPayment && dues.length > 0 && (
+                  <button
+                    type="button"
+                    className="button button--sm"
+                    onClick={() => setShowPaymentModal(true)}
+                  >
+                    Record payment
+                  </button>
+                )}
+              </div>
+              {canManageMember && (
+                <button
+                  type="button"
+                  className={
+                    member.is_active ? "button button--ghost button--sm" : "button button--sm"
+                  }
+                  disabled={busy}
+                  onClick={() => void toggleActive()}
+                >
+                  {member.is_active ? "Deactivate member" : "Activate member"}
+                </button>
+              )}
+            </div>
+          </header>
+
+          {(canViewMemberships || canViewAttendance) && (
+            <div className="members__summary">
+              {canViewMemberships && (
+                <section className="members__card">
+                  <div className="members__card-head">
+                    <h3>Current membership</h3>
+                  </div>
+                  {member.current_membership ? (
+                    <dl className="members__kv">
+                      <div>
+                        <dt>Plan</dt>
+                        <dd>{member.current_membership.plan_name}</dd>
+                      </div>
+                      <div>
+                        <dt>Status</dt>
+                        <dd>{member.current_membership.status}</dd>
+                      </div>
+                      <div>
+                        <dt>Period</dt>
+                        <dd>
+                          {member.current_membership.start_date} →{" "}
+                          {member.current_membership.end_date}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Agreed</dt>
+                        <dd>{member.current_membership.agreed_price}</dd>
+                      </div>
+                      {Number(member.current_membership.discount_amount) > 0 && (
+                        <div>
+                          <dt>Discount</dt>
+                          <dd>{member.current_membership.discount_amount}</dd>
+                        </div>
+                      )}
+                      {canViewPayments && (
+                        <>
+                          <div>
+                            <dt>Payment</dt>
+                            <dd>{member.current_membership.payment_status ?? "—"}</dd>
+                          </div>
+                          <div>
+                            <dt>Outstanding</dt>
+                            <dd>{member.current_membership.amount_outstanding ?? "—"}</dd>
+                          </div>
+                        </>
+                      )}
+                    </dl>
+                  ) : (
+                    <p className="members__empty">No current membership.</p>
+                  )}
+                </section>
+              )}
+
+              {canViewAttendance && (
+                <section className="members__card">
+                  <div className="members__card-head">
+                    <h3>Attendance</h3>
+                    <Link className="members__link" to="/attendance">
+                      Open attendance
+                    </Link>
+                  </div>
+                  {attendanceSummary ? (
+                    <dl className="members__kv members__kv--compact">
+                      <div>
+                        <dt>Last visit</dt>
+                        <dd>{attendanceSummary.last_visit_date ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt>Visits (30d)</dt>
+                        <dd>{attendanceSummary.visits_last_30}</dd>
+                      </div>
+                      <div>
+                        <dt>Visit days (30d)</dt>
+                        <dd>{attendanceSummary.visit_days_last_30}</dd>
+                      </div>
+                      <div>
+                        <dt>Total visit days</dt>
+                        <dd>{attendanceSummary.total_visit_days}</dd>
+                      </div>
+                    </dl>
+                  ) : (
+                    <p className="members__empty">No attendance summary yet.</p>
+                  )}
+                  {attendanceItems.length > 0 ? (
+                    <div className="members__table-wrap members__table-wrap--inset">
+                      <table className="members__table">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Shift</th>
+                            <th>Type</th>
+                            <th>Time</th>
+                            <th>Source</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {attendanceItems.map((row) => (
+                            <tr key={row.id}>
+                              <td>{row.attendance_date}</td>
+                              <td>{row.shift}</td>
+                              <td>{String(row.attendance_type).toUpperCase()}</td>
+                              <td>{formatTimeInZone(row.punched_at, timeZone)}</td>
+                              <td>{row.source}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="members__empty members__empty--tight">No recent punches.</p>
+                  )}
+                </section>
+              )}
+            </div>
           )}
 
-          {canViewMemberships && canRecordPayment && dues.length > 0 && (
-            <div className="members__panel">
-              <h3>Record payment</h3>
-              <form className="members__form" onSubmit={onRecordPayment}>
+          {canViewPayments && (
+            <section className="members__panel">
+              <h3>Payment history</h3>
+              {payments.length === 0 ? (
+                <p className="members__empty">No payments recorded yet.</p>
+              ) : (
+                <div className="members__table-wrap">
+                  <table className="members__table">
+                    <thead>
+                      <tr>
+                        <th>Receipt</th>
+                        <th>Paid at</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {payments.map((payment) => (
+                        <tr key={payment.id}>
+                          <td>{payment.receipt_number}</td>
+                          <td>
+                            {payment.paid_at
+                              ? new Date(payment.paid_at).toLocaleString()
+                              : "—"}
+                          </td>
+                          <td>{payment.amount}</td>
+                          <td>{payment.method}</td>
+                          <td>{payment.status}</td>
+                          <td>
+                            <div className="members__actions members__actions--end">
+                              <Link
+                                className="members__link"
+                                to={`/payments/${payment.id}/receipt`}
+                                state={
+                                  cameFromHistory
+                                    ? { from: "history" }
+                                    : { from: "member", memberId: member.id }
+                                }
+                              >
+                                Receipt
+                              </Link>
+                              {isOwner && payment.status === "recorded" && (
+                                <button
+                                  type="button"
+                                  className="members__text-danger"
+                                  onClick={() => setReversing(payment)}
+                                >
+                                  Reverse
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
+          {showPaymentModal && canRecordPayment && dues.length > 0 && (
+            <Modal title="Record payment" size="md" onClose={() => setShowPaymentModal(false)}>
+              <form className="members__form members__form--modal" onSubmit={onRecordPayment}>
+                <p className="members__intro">
+                  Record a payment against an outstanding membership balance.
+                </p>
                 <div className="members__field">
                   <label htmlFor="pay-membership">Membership</label>
                   <select
@@ -398,162 +569,83 @@ export function MemberDetailPage() {
                     onChange={(event) => setNote(event.target.value)}
                   />
                 </div>
-                <button className="members__submit" type="submit" disabled={submittingPayment}>
-                  {submittingPayment ? "Recording…" : "Record payment"}
-                </button>
+                <div className="members__actions members__actions--end">
+                  <button
+                    className="button button--secondary"
+                    type="button"
+                    onClick={() => setShowPaymentModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button className="button" type="submit" disabled={submittingPayment}>
+                    {submittingPayment ? "Recording…" : "Record payment"}
+                  </button>
+                </div>
               </form>
-            </div>
+            </Modal>
           )}
 
-          {canViewAttendance && (
-          <div className="members__panel">
-            <h3>Attendance</h3>
-            {attendanceSummary ? (
-              <dl className="members__grid">
-                <div>
-                  <dt>Last visit</dt>
-                  <dd>{attendanceSummary.last_visit_date ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>Visits last 30 days</dt>
-                  <dd>{attendanceSummary.visits_last_30}</dd>
-                </div>
-                <div>
-                  <dt>Visit days last 30</dt>
-                  <dd>{attendanceSummary.visit_days_last_30}</dd>
-                </div>
-                <div>
-                  <dt>Total visit days</dt>
-                  <dd>{attendanceSummary.total_visit_days}</dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="members__empty">No attendance summary yet.</p>
-            )}
-            {attendanceItems.length === 0 ? (
-              <p className="members__empty">No recent punches.</p>
-            ) : (
-              <table className="members__table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Shift</th>
-                    <th>Type</th>
-                    <th>Time</th>
-                    <th>Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attendanceItems.map((row) => (
-                    <tr key={row.id}>
-                      <td>{row.attendance_date}</td>
-                      <td>{row.shift}</td>
-                      <td>{String(row.attendance_type).toUpperCase()}</td>
-                      <td>{formatTimeInZone(row.punched_at, timeZone)}</td>
-                      <td>{row.source}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            <p>
-              <Link className="members__link" to="/attendance">
-                Open attendance
-              </Link>
-            </p>
-          </div>
-          )}
-
-          {canViewPayments && (
-          <div className="members__panel">
-            <h3>Payment history</h3>
-            {payments.length === 0 ? (
-              <p className="members__empty">No payments recorded yet.</p>
-            ) : (
-              <table className="members__table">
-                <thead>
-                  <tr>
-                    <th>Receipt</th>
-                    <th>Paid at</th>
-                    <th>Amount</th>
-                    <th>Method</th>
-                    <th>Status</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {payments.map((payment) => (
-                    <tr key={payment.id}>
-                      <td>{payment.receipt_number}</td>
-                      <td>
-                        {payment.paid_at
-                          ? new Date(payment.paid_at).toLocaleString()
-                          : "—"}
-                      </td>
-                      <td>{payment.amount}</td>
-                      <td>{payment.method}</td>
-                      <td>{payment.status}</td>
-                      <td>
-                        <Link
-                          className="members__link"
-                          to={`/payments/${payment.id}/receipt`}
-                        >
-                          Receipt
-                        </Link>
-                        {isOwner && payment.status === "recorded" && (
-                          <>
-                            {" · "}
-                            <button
-                              type="button"
-                              className="members__button"
-                              disabled={busyPaymentId === payment.id}
-                              onClick={() => onReverse(payment)}
-                            >
-                              Reverse
-                            </button>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+          {reversing && isOwner && gymId && (
+            <ReversePaymentDialog
+              gymId={gymId}
+              payment={reversing}
+              onClose={() => setReversing(null)}
+              onReversed={() => {
+                void reload().catch((err: unknown) => {
+                  setError(authorizationErrorMessage(err, "Unable to refresh payments."));
+                });
+              }}
+            />
           )}
 
           {canViewMemberships && (
-          <div className="members__panel">
-            <h3>Membership history</h3>
-            {(member.membership_history ?? []).length === 0 ? (
-              <p className="members__empty">No membership records yet.</p>
-            ) : (
-              <table className="members__table">
-                <thead>
-                  <tr>
-                    <th>Plan</th>
-                    <th>Start</th>
-                    <th>End</th>
-                    <th>Agreed</th>
-                    {canViewPayments && <th>Outstanding</th>}
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(member.membership_history ?? []).map((row) => (
-                    <tr key={row.id}>
-                      <td>{row.plan_name}</td>
-                      <td>{row.start_date}</td>
-                      <td>{row.end_date}</td>
-                      <td>{row.agreed_price}</td>
-                      {canViewPayments && <td>{row.amount_outstanding ?? "—"}</td>}
-                      <td>{row.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+            <section className="members__panel">
+              <h3>Membership history</h3>
+              {(member.membership_history ?? []).length === 0 ? (
+                <p className="members__empty">No membership records yet.</p>
+              ) : (
+                <div className="members__table-wrap">
+                  <table className="members__table">
+                    <thead>
+                      <tr>
+                        <th>Plan</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Agreed</th>
+                        {canViewPayments && <th>Outstanding</th>}
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(member.membership_history ?? []).map((row) => (
+                        <tr key={row.id}>
+                          <td>
+                            {row.plan_name}
+                            {row.supersedes_membership_id && (
+                              <small className="members__muted" data-testid="upgrade-note">
+                                {" "}
+                                · upgraded
+                                {Number(row.upgrade_credit_amount ?? "0") > 0
+                                  ? ` (credit ${row.upgrade_credit_amount})`
+                                  : ""}
+                              </small>
+                            )}
+                            {row.status === "discontinued" && row.status_reason === "upgraded" && (
+                              <small className="members__muted"> · replaced by upgrade</small>
+                            )}
+                          </td>
+                          <td>{row.start_date}</td>
+                          <td>{row.end_date}</td>
+                          <td>{row.agreed_price}</td>
+                          {canViewPayments && <td>{row.amount_outstanding ?? "—"}</td>}
+                          <td>{row.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           )}
         </>
       )}

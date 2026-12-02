@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import { Toast, type ToastTone } from "../../components/Toast";
 import { formatDateInZone } from "../../lib/gymTime";
 import { ApiClientError } from "../../services/apiClient";
 import {
@@ -11,10 +12,16 @@ import {
 } from "../../services/platformService";
 import {
   formatMoney,
+  invoicePaymentStatusClass,
   titleBillingInterval,
   titleInvoicePaymentStatus,
 } from "./platformBillingDisplay";
 import { PlatformSubscriptionPaymentForm } from "./PlatformSubscriptionPaymentForm";
+
+type ToastState = {
+  message: string;
+  tone: ToastTone;
+};
 
 export function PlatformInvoiceDetail() {
   const { gymId = "", invoiceId = "" } = useParams();
@@ -22,6 +29,9 @@ export function PlatformInvoiceDetail() {
   const [payments, setPayments] = useState<PlatformSubscriptionPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -60,18 +70,27 @@ export function PlatformInvoiceDetail() {
 
   return (
     <div>
-      <p className="platform__note">
-        <Link className="platform__link" to={gymId ? `/platform/billing/${gymId}` : "/platform/billing"}>
-          ← Back to gym billing
-        </Link>
-      </p>
-      <h3>Invoice detail</h3>
+      {toast && (
+        <Toast message={toast.message} tone={toast.tone} onDismiss={dismissToast} />
+      )}
+      <Link
+        className="platform__back"
+        to={gymId ? `/platform/billing/${gymId}` : "/platform/billing"}
+      >
+        <span className="platform__back-arrow" aria-hidden="true">
+          ←
+        </span>
+        Back to gym billing
+      </Link>
+      <h2 className="platform__page-title">
+        {invoice?.invoice_number ?? "Invoice detail"}
+      </h2>
       {loading && <p className="platform__muted">Loading invoice…</p>}
       {error && (
         <>
           <p className="platform__error">{error}</p>
           <button
-            className="platform__button platform__button--ghost"
+            className="button button--ghost"
             type="button"
             onClick={() => {
               setLoading(true);
@@ -96,15 +115,17 @@ export function PlatformInvoiceDetail() {
 
       {!loading && invoice && (
         <>
-          <h4>{invoice.invoice_number}</h4>
-          <dl className="members__grid">
+          <dl className="platform__detail-grid">
             <div>
               <dt>Payment status</dt>
               <dd>
-                {titleInvoicePaymentStatus(invoice.status)}
-                {invoice.overdue
-                  ? " · Overdue (informational; no auto-suspend)"
-                  : ""}
+                <span className={invoicePaymentStatusClass(invoice.status, invoice.overdue)}>
+                  {titleInvoicePaymentStatus(invoice.status)}
+                  {invoice.overdue ? " · Overdue" : ""}
+                </span>
+                {invoice.overdue ? (
+                  <div className="platform__muted">Informational; no auto-suspend</div>
+                ) : null}
               </dd>
             </div>
             <div>
@@ -156,38 +177,41 @@ export function PlatformInvoiceDetail() {
             </div>
           </dl>
 
-          <h4>Payments</h4>
-          {payments.length === 0 ? (
-            <p className="platform__empty">No payments recorded yet.</p>
-          ) : (
-            <div className="platform__table-wrap">
-              <table className="platform__table">
-                <thead>
-                  <tr>
-                    <th scope="col">Paid at</th>
-                    <th scope="col">Amount</th>
-                    <th scope="col">Reference</th>
-                    <th scope="col">Note</th>
-                    <th scope="col">Recorder</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {payments.map((payment) => (
-                    <tr key={payment.id}>
-                      <td>{formatDateInZone(payment.paid_at, "Asia/Kolkata")}</td>
-                      <td>{formatMoney(payment.currency_code, payment.amount)}</td>
-                      <td>{payment.reference ?? "—"}</td>
-                      <td>{payment.note ?? "—"}</td>
-                      <td>{payment.recorded_by_user_id.slice(0, 8)}…</td>
+          <section className="platform__form-section">
+            <h3 className="platform__form-section-title">Payments</h3>
+            {payments.length === 0 ? (
+              <p className="platform__empty">No payments recorded yet.</p>
+            ) : (
+              <div className="platform__table-wrap">
+                <table className="platform__table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Paid at</th>
+                      <th scope="col">Amount</th>
+                      <th scope="col">Reference</th>
+                      <th scope="col">Note</th>
+                      <th scope="col">Recorder</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {payments.map((payment) => (
+                      <tr key={payment.id}>
+                        <td>{formatDateInZone(payment.paid_at, "Asia/Kolkata")}</td>
+                        <td>{formatMoney(payment.currency_code, payment.amount)}</td>
+                        <td>{payment.reference ?? "—"}</td>
+                        <td>{payment.note ?? "—"}</td>
+                        <td>{payment.recorded_by_user_id.slice(0, 8)}…</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
           <PlatformSubscriptionPaymentForm
             invoice={invoice}
+            onToast={(message, tone = "success") => setToast({ message, tone })}
             onRecorded={() => {
               setLoading(true);
               void load()

@@ -31,7 +31,7 @@ export function AttendanceQrPage() {
     await QRCode.toCanvas(canvasRef.current, url, {
       width: 280,
       margin: 1,
-      color: { dark: "#062016", light: "#ffffff" },
+      color: { dark: "#100337", light: "#ffffff" },
     });
   }
 
@@ -138,21 +138,21 @@ export function AttendanceQrPage() {
         {payload && (
           <>
             <p className="attendance__qr-url">{payload.attendance_url}</p>
-            <p className="attendance__muted" style={{ margin: 0 }}>
+            <p className="attendance__member-name">
               Branch: {payload.branch_name} · Issued {payload.issued_at}
             </p>
           </>
         )}
-        <div className="attendance__row-actions">
-          <button type="button" className="attendance__button" onClick={onCopy} disabled={!payload}>
+        <div className="attendance__row-actions no-print">
+          <button type="button" className="button button--sm" onClick={onCopy} disabled={!payload}>
             Copy link
           </button>
-          <button type="button" className="attendance__button attendance__button--ghost" onClick={onPrint}>
+          <button type="button" className="button button--ghost button--sm" onClick={onPrint}>
             Print
           </button>
           <button
             type="button"
-            className="attendance__button attendance__button--danger"
+            className="button button--danger button--sm"
             onClick={onRegenerate}
             disabled={busy}
           >
