@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
+import type { ToastTone } from "../../components/Toast";
 import { ApiClientError } from "../../services/apiClient";
 import {
   activatePlatformGymPaid,
@@ -22,7 +23,7 @@ type Props = {
   gymId: string;
   subscription: PlatformGymSubscription | null;
   onChanged: () => void;
-  onToast?: (message: string, tone?: "success" | "error") => void;
+  onToast?: (message: string, tone?: ToastTone) => void;
 };
 
 export function PlatformSubscriptionPanel({
