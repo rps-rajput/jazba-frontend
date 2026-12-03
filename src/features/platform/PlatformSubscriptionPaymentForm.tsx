@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 
+import type { ToastTone } from "../../components/Toast";
 import { ApiClientError } from "../../services/apiClient";
 import {
   recordPlatformInvoicePayment,
@@ -10,7 +11,7 @@ import { newIdempotencyKey } from "./platformBillingDisplay";
 type Props = {
   invoice: PlatformSubscriptionInvoice;
   onRecorded: () => void;
-  onToast?: (message: string, tone?: "success" | "error") => void;
+  onToast?: (message: string, tone?: ToastTone) => void;
 };
 
 export function PlatformSubscriptionPaymentForm({
