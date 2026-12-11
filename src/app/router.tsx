@@ -54,12 +54,20 @@ import { PlatformModulesPage } from "../features/settings/PlatformModulesPage";
 import { StaffSettingsPage } from "../features/settings/StaffSettingsPage";
 import { AppShell } from "../layouts/AppShell";
 import { AuthShell } from "../layouts/AuthShell";
+import { MarketingShell } from "../layouts/MarketingShell";
 import { PublicShell } from "../layouts/PublicShell";
+import { LandingPage } from "../features/marketing/LandingPage";
+import { PrivacyPage } from "../features/marketing/PrivacyPage";
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route element={<MarketingShell />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+        </Route>
+
         <Route element={<PublicShell />}>
           <Route path="/check-in/:token" element={<PublicCheckInPage />} />
         </Route>
@@ -80,7 +88,7 @@ export function AppRouter() {
 
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
-            <Route index element={<DashboardPage />} />
+            <Route path="/app" element={<DashboardPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
 
             <Route element={<RequirePermission permission="members.view" />}>
@@ -165,7 +173,7 @@ export function AppRouter() {
               </Route>
             </Route>
             <Route path="/system" element={<FoundationStatusPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/app" replace />} />
           </Route>
         </Route>
       </Routes>

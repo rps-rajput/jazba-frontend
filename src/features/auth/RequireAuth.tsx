@@ -59,7 +59,7 @@ export function RequireAuth() {
   }
 
   if (!onboardingRequired && location.pathname === "/onboarding") {
-    return <Navigate to={isPlatformAdmin && !hasGym ? "/platform" : "/"} replace />;
+    return <Navigate to={isPlatformAdmin && !hasGym ? "/platform" : "/app"} replace />;
   }
 
   return <Outlet />;
