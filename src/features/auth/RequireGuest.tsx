@@ -30,7 +30,7 @@ export function RequireGuest() {
     if (isPlatformAdmin && !hasGym) {
       return <Navigate to="/platform" replace />;
     }
-    return <Navigate to="/" replace />;
+    return <Navigate to="/app" replace />;
   }
 
   return <Outlet />;

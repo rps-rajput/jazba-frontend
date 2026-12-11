@@ -31,7 +31,7 @@ export function ResetPasswordPage() {
     setSubmitting(true);
     try {
       const result = await updatePassword(password);
-      navigate(result.onboardingRequired ? "/onboarding" : "/", { replace: true });
+      navigate(result.onboardingRequired ? "/onboarding" : "/app", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to update password.");
     } finally {

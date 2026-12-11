@@ -62,7 +62,7 @@ export function OnboardingPage() {
         opening_date: openingDate || null,
       });
       await refreshProfile();
-      navigate("/", { replace: true });
+      navigate("/app", { replace: true });
     } catch (err) {
       const message =
         err instanceof ApiClientError

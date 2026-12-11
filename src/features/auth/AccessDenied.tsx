@@ -10,7 +10,7 @@ type Props = {
 export function AccessDenied({
   title = "Access denied",
   message,
-  homeTo = "/",
+  homeTo = "/app",
 }: Props) {
   return (
     <section className="access-denied" aria-live="polite">

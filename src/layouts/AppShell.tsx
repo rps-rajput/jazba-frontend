@@ -285,7 +285,7 @@ export function AppShell() {
 
             {showGymNav && (
               <nav className="app-shell__nav" aria-label="Primary">
-                <NavItem to="/" end icon={<IconDashboard />} label="Dashboard" />
+                <NavItem to="/app" end icon={<IconDashboard />} label="Dashboard" />
                 {showMembers && (
                   <NavItem to="/members" icon={<IconMembers />} label="Members" />
                 )}

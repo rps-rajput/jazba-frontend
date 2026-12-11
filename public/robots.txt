@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /$
+Allow: /privacy
+Allow: /brand/
+Disallow: /
+
+Sitemap: https://jazba.ruviq.com/sitemap.xml

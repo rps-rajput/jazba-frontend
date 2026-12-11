@@ -43,7 +43,7 @@ export function AcceptInvitePage() {
       await acceptInvite();
       clearInviteAccept();
       await refreshProfile();
-      navigate("/", { replace: true });
+      navigate("/app", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to accept invitation.");
     } finally {
